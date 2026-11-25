@@ -1986,6 +1986,10 @@ void Engine::InputCommand(const std::string& commands, EInputKey key, int delta)
 			if (command == "button" && args.size() == 2)
 			{
 				activeInputButtons[args[1]] = key;
+				// Set now rather than on the next UpdateInput: a binding such as "Button bFire | Fire" runs
+				// the exec in this same call, and a charging weapon would otherwise read bFire as released.
+				if (viewport && viewport->Actor())
+					viewport->Actor()->SetBool(args[1], true);
 			}
 			else if (command == "axis" && args.size() == 3)
 			{
