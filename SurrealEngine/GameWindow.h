@@ -119,6 +119,10 @@ public:
 
 	bool GetKeyState(EInputKey key);
 
+	// Hide Widget's versions so SE_NO_INPUT can keep the pointer free.
+	void LockCursor();
+	void UnlockCursor();
+
 	RenderDevice* GetRenderDevice();
 
 	int GetPixelWidth();
@@ -146,6 +150,10 @@ protected:
 	void OnLostFocus() override;
 
 private:
+	// SE_NO_INPUT=1: ignore keyboard/mouse from the window and never grab the pointer, so unattended runs
+	// don't interfere with whoever is using the machine.
+	static bool InputDisabled();
+
 	Array<Size> QueryAvailableResolutions() const;
 	void AddResolutionIfNotAdded(Array<Size>& resList, Size resolution) const;
 	Size ParseResolutionString(const std::string& resolutionString) const;

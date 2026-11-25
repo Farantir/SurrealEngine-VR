@@ -31,7 +31,18 @@ int GameApp::main(Array<std::string> args)
 			return 0;
 		}
 
-		int selectedGameIndex = LauncherWindow::ExecModal();
+		// SE_AUTOLAUNCH=<index> starts that entry of the launcher's game list without showing the launcher,
+		// for unattended runs. UpdateList() fills the list as the launcher would.
+		int selectedGameIndex;
+		if (const char* autoLaunch = getenv("SE_AUTOLAUNCH"))
+		{
+			GameFolderSelection::UpdateList();
+			selectedGameIndex = atoi(autoLaunch);
+		}
+		else
+		{
+			selectedGameIndex = LauncherWindow::ExecModal();
+		}
 		if (selectedGameIndex >= 0)
 		{
 			GameLaunchInfo info = GameFolderSelection::GetLaunchInfo(selectedGameIndex);
@@ -41,6 +52,8 @@ int GameApp::main(Array<std::string> args)
 	}
 	catch (const std::exception& e)
 	{
+		// Also on stderr: an unattended run can't see the error window.
+		fprintf(stderr, "[fatal] %s\n", e.what());
 		ErrorWindow::ExecModal(e.what(), Logger::Get()->GetLog());
 	}
 

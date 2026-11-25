@@ -21,7 +21,25 @@ GameWindow::GameWindow(GameWindowHost* windowHost, RenderAPI renderAPI) : Widget
 
 	device = RenderDevice::Create(this, renderAPI);
 	SetCanvas(std::make_unique<RenderDeviceCanvas>(device.get()));
-	SetFocus();
+	if (!InputDisabled())
+		SetFocus();
+}
+
+bool GameWindow::InputDisabled()
+{
+	static const bool disabled = [] { const char* v = getenv("SE_NO_INPUT"); return v && *v && *v != '0'; }();
+	return disabled;
+}
+
+void GameWindow::LockCursor()
+{
+	if (!InputDisabled())
+		Widget::LockCursor();
+}
+
+void GameWindow::UnlockCursor()
+{
+	Widget::UnlockCursor();
 }
 
 RenderDevice* GameWindow::GetRenderDevice()
@@ -70,6 +88,8 @@ void GameWindow::ToggleWindowFullscreen(Size newResolution)
 
 bool GameWindow::GetKeyState(EInputKey key)
 {
+	if (InputDisabled())
+		return false;
 	return Widget::GetKeyState((InputKey)key);
 }
 
@@ -85,50 +105,68 @@ void GameWindow::OnPaint(Canvas* canvas)
 
 bool GameWindow::OnMouseDown(const Point& pos, InputKey key)
 {
+	if (InputDisabled())
+		return true;
 	windowHost->OnWindowMouseDown(pos, (EInputKey)key);
 	return true;
 }
 
 bool GameWindow::OnMouseDoubleclick(const Point& pos, InputKey key)
 {
+	if (InputDisabled())
+		return true;
 	windowHost->OnWindowMouseDoubleclick(pos, (EInputKey)key);
 	return true;
 }
 
 bool GameWindow::OnMouseUp(const Point& pos, InputKey key)
 {
+	if (InputDisabled())
+		return true;
 	windowHost->OnWindowMouseUp(pos, (EInputKey)key);
 	return true;
 }
 
 bool GameWindow::OnMouseWheel(const Point& pos, InputKey key)
 {
+	if (InputDisabled())
+		return true;
 	windowHost->OnWindowMouseWheel(pos, (EInputKey)key);
 	return true;
 }
 
 void GameWindow::OnMouseMove(const Point& pos)
 {
+	if (InputDisabled())
+		return;
 	windowHost->OnWindowMouseMove(pos);
 }
 
 void GameWindow::OnRawMouseMove(int dx, int dy)
 {
+	if (InputDisabled())
+		return;
 	windowHost->OnWindowRawMouseMove(dx, dy);
 }
 
 void GameWindow::OnKeyChar(std::string chars)
 {
+	if (InputDisabled())
+		return;
 	windowHost->OnWindowKeyChar(chars);
 }
 
 void GameWindow::OnKeyDown(InputKey key)
 {
+	if (InputDisabled())
+		return;
 	windowHost->OnWindowKeyDown((EInputKey)key);
 }
 
 void GameWindow::OnKeyUp(InputKey key)
 {
+	if (InputDisabled())
+		return;
 	windowHost->OnWindowKeyUp((EInputKey)key);
 }
 
