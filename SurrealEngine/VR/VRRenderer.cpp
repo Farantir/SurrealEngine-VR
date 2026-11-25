@@ -9,6 +9,7 @@
 #include "Packages/Engine/UViewport.h"
 #include "Packages/Engine/Actors/Pawn/UPlayerPawn.h"
 #include "Packages/Engine/Actors/Inventory/UWeapon.h"
+#include "Packages/Engine/Actors/Inventory/UInventory.h"
 #include "Engine.h"
 #include "Render/RenderSubsystem.h"
 #include "Render/VisibleFrame.h"
@@ -148,6 +149,7 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 				render->DrawScene(EyeViewSetup(eyes[i], input->RemoveRoomScaleOffset(eyes[i].Position), width, height));
 				DrawHandMarkers(render);
 				wheelRenderer.Draw(render);
+				DrawActiveItem(render);
 				render->RenderOverlays();
 				DrawingEye = false;
 				if (drawHud)
@@ -239,6 +241,55 @@ bool VRRenderer::DrawActor(RenderSubsystem* render, UActor* actor, bool wirefram
 
 	render->Device->SetSceneNode(&render->Canvas.Frame);
 	return true;
+}
+
+void VRRenderer::DrawActiveItem(RenderSubsystem* render)
+{
+	// The item wheel opens on this hand and is about to replace it
+	if (wheel->IsOpen() && !wheel->IsWeaponWheel())
+		return;
+
+	UPlayerPawn* pawn = engine->viewport ? UObject::TryCast<UPlayerPawn>(engine->viewport->Actor()) : nullptr;
+	UInventory* item = pawn ? pawn->SelectedItem() : nullptr;
+	if (!item || item->bDeleteMe())
+		return;
+
+	const VRHands::HandPose& hand = hands->GetHand(1 - VRPlayerInput::WeaponHandIndex());
+	if (!hand.Valid)
+		return;
+
+	render->Device->SetSceneNode(&render->MainFrame.Frame);
+
+	// A held mesh where the item has one (rare), else how it looks lying in the world, else its icon
+	const VRSettings& settings = LauncherSettings::Get().VR;
+	UMesh* mesh = item->PlayerViewMesh();
+	bool pickupMesh = false;
+	if (!mesh)
+	{
+		mesh = item->PickupViewMesh();
+		pickupMesh = true;
+	}
+	if (!mesh)
+	{
+		VRWheelRenderer::DrawItemIcon(render, item, hand.Position, false);
+		return;
+	}
+
+	VRHands::Placement placement;
+	placement.ForwardCm = settings.ItemForwardOffsetCm;
+	placement.RightCm = settings.ItemRightOffsetCm;
+	placement.UpCm = settings.ItemUpOffsetCm;
+	placement.PitchDegrees = settings.ItemPitchOffsetDegrees;
+	placement.YawDegrees = settings.ItemYawOffsetDegrees;
+	placement.RollDegrees = settings.ItemRollOffsetDegrees;
+
+	VRActorOverride draw;
+	VRHands::PlaceOnHand(hand, placement, draw.Location, draw.Rotation);
+	draw.Mesh = mesh;
+	// A pickup mesh models at the wheel's item size; ItemScalePercent is for real held meshes
+	draw.Scale = (pickupMesh ? settings.WheelItemScalePercent : settings.ItemScalePercent) * 0.01f;
+	draw.ForceUnlit = true;
+	DrawActorOverridden(&render->MainFrame, item, draw);
 }
 
 void VRRenderer::DrawHandMarkers(RenderSubsystem* render)
