@@ -50,6 +50,9 @@ private:
 	LineEdit* SnapTurnDegrees = nullptr;
 	LineEdit* SmoothTurnSpeed = nullptr;
 
+	// Hands
+	Dropdown* MenuPointerHand = nullptr;
+
 	// Bindings, [hand][button]. Index into the fixed command list in the .cpp; 0 is "Unbound".
 	Dropdown* ButtonCommand[VRSubsystem::HandCount][VRSubsystem::ButtonCount] = {};
 

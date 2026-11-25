@@ -47,6 +47,9 @@ struct VRSettings
 	// Move the pawn so it stays under the headset when the player physically walks.
 	bool RoomScaleMovement = true;
 
+	// Hands. MenuPointerHand aims the menu laser; its trigger clicks while the menu is open.
+	VRHand MenuPointerHand = VRHand::Right;
+
 	// What each controller button runs, [hand][button] in VRSubsystem::Button order. Any console command
 	// or ini alias works, like a key binding; empty is unbound. "OpenMenu", "RecalibrateHeight",
 	// "OpenWeaponWheel" and "OpenItemWheel" are handled natively by VRPlayerInput.

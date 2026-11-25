@@ -11,13 +11,47 @@
 
 namespace
 {
-	// The eye's view: the head pose is relative to the camera (the play space anchor, still driven by
-	// PlayerCalcView as usual), not a replacement for it.
+	const vec2 QuadUVs[4] = { vec2(0.0f, 0.0f), vec2(1.0f, 0.0f), vec2(1.0f, 1.0f), vec2(0.0f, 1.0f) };
+
+	Coords HeadRotation(const VRSubsystem::EyeView& eye)
+	{
+		Coords head;
+		head.Origin = vec3(0.0f);
+		head.XAxis = eye.Forward;
+		head.YAxis = eye.Right;
+		head.ZAxis = eye.Up;
+		return head;
+	}
+
+	// The head pose is relative to the camera (the play space anchor, still driven by PlayerCalcView as
+	// usual), not a replacement for it.
 	//
 	// The head's orientation and its position go in as two separate terms. Coords::ToMatrix() emits the
 	// origin as a plain negated translation without rotating it into the axes, which only agrees with
 	// Coords' own operator* when the axes are identity; folding both into one Coords would place the eye
 	// at -Position, i.e. head movement would come out inverted.
+	mat4 EyeWorldToView(const VRSubsystem::EyeView& eye, const vec3& headPosition, const vec3& cameraLocation, const Rotator& cameraRotation)
+	{
+		return
+			Coords::ViewToRenderDev().ToMatrix() *
+			HeadRotation(eye).Inverse().ToMatrix() *
+			Coords::Location(headPosition).ToMatrix() *
+			Coords::Rotation(cameraRotation).Inverse().ToMatrix() *
+			Coords::Location(cameraLocation).ToMatrix();
+	}
+
+	// Render device eye space is y-down (Coords::ViewToRenderDev) while mat4::frustum's bottom/top
+	// follow the GL convention, so bottom/top are -AngleUp/-AngleDown. Passing them straight only
+	// looks right on headsets with symmetric vertical FOV.
+	mat4 EyeProjection(const VRSubsystem::EyeView& eye)
+	{
+		const float n = 1.0f; // same near plane as every other projection in the renderer
+		return mat4::frustum(
+			std::tan(eye.AngleLeft) * n, std::tan(eye.AngleRight) * n,
+			-std::tan(eye.AngleUp) * n, -std::tan(eye.AngleDown) * n,
+			n, 32768.0f, handedness::left, clipzrange::zero_positive_w);
+	}
+
 	VisibleFrame::ViewSetup EyeViewSetup(const VRSubsystem::EyeView& eye, const vec3& headPosition, int width, int height)
 	{
 		VisibleFrame::ViewSetup view;
@@ -25,31 +59,36 @@ namespace
 		view.ViewRotation = Coords::Rotation(engine->CameraRotation);
 		view.ViewportWidth = width;
 		view.ViewportHeight = height;
-
-		view.HeadCoords.Origin = vec3(0.0f);
-		view.HeadCoords.XAxis = eye.Forward;
-		view.HeadCoords.YAxis = eye.Right;
-		view.HeadCoords.ZAxis = eye.Up;
+		view.HeadCoords = HeadRotation(eye);
 		view.HeadPosition = headPosition;
-
-		view.WorldToView =
-			Coords::ViewToRenderDev().ToMatrix() *
-			view.HeadCoords.Inverse().ToMatrix() *
-			Coords::Location(view.HeadPosition).ToMatrix() *
-			Coords::Rotation(engine->CameraRotation).Inverse().ToMatrix() *
-			Coords::Location(engine->CameraLocation).ToMatrix();
-
-		// Render device eye space is y-down (Coords::ViewToRenderDev) while mat4::frustum's bottom/top
-		// follow the GL convention, so bottom/top are -AngleUp/-AngleDown. Passing them straight only
-		// looks right on headsets with symmetric vertical FOV.
-		const float n = 1.0f; // same near plane as every other projection in the renderer
+		view.WorldToView = EyeWorldToView(eye, headPosition, engine->CameraLocation, engine->CameraRotation);
 		view.UseProvidedProjection = true;
-		view.ProvidedProjection = mat4::frustum(
-			std::tan(eye.AngleLeft) * n, std::tan(eye.AngleRight) * n,
-			-std::tan(eye.AngleUp) * n, -std::tan(eye.AngleDown) * n,
-			n, 32768.0f, handedness::left, clipzrange::zero_positive_w);
+		view.ProvidedProjection = EyeProjection(eye);
 		return view;
 	}
+
+	void SetupNodeViewport(SceneNode& node, int width, int height)
+	{
+		node.XB = 0;
+		node.YB = 0;
+		node.X = width;
+		node.Y = height;
+		node.FX = (float)width;
+		node.FY = (float)height;
+		node.FX2 = node.FX * 0.5f;
+		node.FY2 = node.FY * 0.5f;
+		node.FovAngle = engine->CameraFovAngle;
+		node.ObjectToWorld = mat4::identity();
+		node.UseProvidedProjection = true;
+	}
+}
+
+void VRRenderer::SetupEyeNode(SceneNode& node, const VRSubsystem::EyeView& eye, const vec3& cameraLocation, const Rotator& cameraRotation) const
+{
+	SetupNodeViewport(node, vr->GetRecommendedEyeWidth(), vr->GetRecommendedEyeHeight());
+	node.WorldToView = EyeWorldToView(eye, input->RemoveRoomScaleOffset(eye.Position), cameraLocation, cameraRotation);
+	node.Projection = EyeProjection(eye);
+	node.NearClip = vec4(0.0f, 0.0f, 1.0f, -1.0f);
 }
 
 bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog)
@@ -58,15 +97,26 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 		return false;
 
 	RenderDevice* device = render->Device;
+	bool menuOpen = engine->LaunchInfo.ue1Version > 219 && VRPlayerInput::IsMenuOpen();
+	bool drewCanvas = false;
 
 	// Every BeginFrame must be matched by an EndFrame, whatever happens in between
 	vr->BeginFrame();
 	VRSubsystem::EyeView eyes[VRSubsystem::EyeCount];
 	if (engine->Level && vr->LocateViews(eyes))
 	{
-		bool drawWorld = engine->LaunchInfo.ue1Version <= 219 || engine->console->bNoDrawWorld() == false;
 		int width = vr->GetRecommendedEyeWidth();
 		int height = vr->GetRecommendedEyeHeight();
+
+		if (menuOpen)
+		{
+			menu.Update(eyes);
+			drewCanvas = DrawUICanvas(render, true);
+		}
+		else
+		{
+			menu.Reset();
+		}
 
 		render->BeginSceneFrame();
 		for (int i = 0; i < VRSubsystem::EyeCount; i++)
@@ -74,28 +124,92 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 			if (!device->BeginEyeFrame(i))
 				break;
 
-			device->Lock(flashScale, flashFog, vec4(0.0f), nullptr, nullptr);
-			render->ResetCanvas(width, height);
-			if (drawWorld)
+			if (menuOpen)
 			{
+				device->Lock(flashScale, flashFog, vec4(0.0f, 0.0f, 0.0f, 1.0f), nullptr, nullptr);
+				if (drewCanvas)
+					DrawMenuEye(render, eyes[i]);
+				device->Unlock(false);
+			}
+			else
+			{
+				device->Lock(flashScale, flashFog, vec4(0.0f), nullptr, nullptr);
+				render->ResetCanvas(width, height);
 				render->DrawScene(EyeViewSetup(eyes[i], input->RemoveRoomScaleOffset(eyes[i].Position), width, height));
 				render->RenderOverlays();
 				if (engine->LaunchInfo.IsDeusEx())
 					render->PostRenderFlash();
 				device->EndFlash();
+				device->Unlock(false);
 			}
-			device->Unlock(false);
 
 			device->EndEyeFrame(i);
 		}
 	}
 	vr->EndFrame();
 
-	// The 2D layer (HUD, console, menus) goes to the desktop window over a black world
-	device->Lock(flashScale, flashFog, vec4(0.0f), nullptr, nullptr);
-	render->ResetCanvas();
+	if (drewCanvas)
+	{
+		DrawDesktopMirror(render, flashScale, flashFog);
+	}
+	else
+	{
+		// The 2D layer goes to the desktop window over a black world
+		device->Lock(flashScale, flashFog, vec4(0.0f), nullptr, nullptr);
+		render->ResetCanvas();
+		render->PreRender();
+		render->PostRender();
+		device->Unlock(true);
+	}
+	return true;
+}
+
+bool VRRenderer::DrawUICanvas(RenderSubsystem* render, bool opaque)
+{
+	RenderDevice* device = render->Device;
+	if (!device->BeginUICanvasFrame(VRMenu::CanvasWidth, VRMenu::CanvasHeight))
+		return false;
+
+	device->Lock(vec4(0.5f, 0.5f, 0.5f, 1.0f), vec4(0.0f, 0.0f, 0.0f, 1.0f), vec4(0.0f, 0.0f, 0.0f, opaque ? 1.0f : 0.0f), nullptr, nullptr);
+	render->ResetCanvas(VRMenu::CanvasWidth, VRMenu::CanvasHeight);
 	render->PreRender();
 	render->PostRender();
-	device->Unlock(true);
+	device->Unlock(false);
+	device->EndUICanvasFrame();
 	return true;
+}
+
+void VRRenderer::DrawMenuEye(RenderSubsystem* render, const VRSubsystem::EyeView& eye)
+{
+	SetupEyeNode(MenuNode, eye, menu.CameraLocation, menu.CameraRotation);
+	render->Device->DrawTexturedQuad3D(&MenuNode, menu.Corners, QuadUVs, 0);
+
+	// Not depth tested, so the thin beam reads on top of the plane it ends on
+	if (menu.LaserValid)
+		render->Device->Draw3DLine(&MenuNode, vec4(0.2f, 0.8f, 1.0f, 1.0f), 0, menu.LaserStart, menu.LaserEnd);
+}
+
+void VRRenderer::DrawDesktopMirror(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog)
+{
+	// The canvas, letterboxed into the window. Corners are given directly in clip space.
+	int width = engine->window->GetPixelWidth();
+	int height = engine->window->GetPixelHeight();
+	if (width <= 0 || height <= 0)
+		return;
+
+	SetupNodeViewport(MirrorNode, width, height);
+	MirrorNode.WorldToView = mat4::identity();
+	MirrorNode.Projection = mat4::identity();
+	MirrorNode.NearClip = vec4(0.0f, 0.0f, 0.0f, 1.0f);
+
+	float canvasAspect = (float)VRMenu::CanvasWidth / (float)VRMenu::CanvasHeight;
+	float windowAspect = (float)width / (float)height;
+	float sx = std::min(canvasAspect / windowAspect, 1.0f);
+	float sy = std::min(windowAspect / canvasAspect, 1.0f);
+	const vec3 corners[4] = { vec3(-sx, -sy, 0.5f), vec3(sx, -sy, 0.5f), vec3(sx, sy, 0.5f), vec3(-sx, sy, 0.5f) };
+
+	RenderDevice* device = render->Device;
+	device->Lock(flashScale, flashFog, vec4(0.0f, 0.0f, 0.0f, 1.0f), nullptr, nullptr);
+	device->DrawTexturedQuad3D(&MirrorNode, corners, QuadUVs, 0);
+	device->Unlock(true);
 }

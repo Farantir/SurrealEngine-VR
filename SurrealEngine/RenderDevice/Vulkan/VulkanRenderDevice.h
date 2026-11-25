@@ -43,6 +43,9 @@ public:
 
 	bool BeginEyeFrame(int eyeIndex) override;
 	void EndEyeFrame(int eyeIndex) override;
+	bool BeginUICanvasFrame(int width, int height) override;
+	void EndUICanvasFrame() override;
+	void DrawTexturedQuad3D(SceneNode* Frame, const vec3 Corners[4], const vec2 UVs[4], uint32_t PolyFlags) override;
 
 	void SetHitLocation();
 
@@ -142,10 +145,12 @@ private:
 
 	bool IsLocked = false;
 
-	// VR (VulkanRenderDeviceVR.cpp). While an eye is current, its scene textures and framebuffers are
-	// swapped into Textures/Framebuffers, so all other code keeps addressing "the current scene".
+	// VR (VulkanRenderDeviceVR.cpp). While an eye or the UI canvas is current, its scene textures and
+	// framebuffers are swapped into Textures/Framebuffers, so all other code keeps addressing "the
+	// current scene". CurrentEye is -1 for the desktop, 0/1 for an eye, UICanvasTarget for the canvas.
 	VRSubsystem* VRSys = nullptr;
 	int CurrentEye = -1;
+	static const int UICanvasTarget = 2;
 	struct VREyeResources
 	{
 		std::unique_ptr<SceneTextures> Scene;
@@ -156,7 +161,9 @@ private:
 			std::unique_ptr<VulkanFramebuffer> VTextureFB;
 			std::unique_ptr<VulkanFramebuffer> HTextureFB;
 		} BloomBlurLevels[NumBloomLevels];
-	} VREyes[2];
+	} VREyes[2], UICanvas;
+	int UICanvasWidth = 0;
+	int UICanvasHeight = 0;
 	void SwapSceneResources(VREyeResources& resources);
 	int GetSceneWidth() const;
 	int GetSceneHeight() const;

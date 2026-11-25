@@ -130,6 +130,13 @@ public:
 	// the image to the VR runtime. BeginEyeFrame returns false on devices or sessions without VR.
 	virtual bool BeginEyeFrame(int eyeIndex) { return false; }
 	virtual void EndEyeFrame(int eyeIndex) {}
+	// VR: redirect drawing (Lock..Unlock) into an offscreen UI canvas of the given size, which
+	// DrawTexturedQuad3D then draws as a quad in the 3D scene. Returns false without VR.
+	virtual bool BeginUICanvasFrame(int width, int height) { return false; }
+	virtual void EndUICanvasFrame() {}
+	// Corners and UVs go around the quad (top-left, top-right, bottom-right, bottom-left). PolyFlags 0 is
+	// opaque; PF_Highlighted blends premultiplied, so a canvas cleared to transparent stays see-through.
+	virtual void DrawTexturedQuad3D(SceneNode* Frame, const vec3 Corners[4], const vec2 UVs[4], uint32_t PolyFlags) {}
 
 	bool ParseCommand(std::string* cmd, const std::string& keyword) { return false; }
 
