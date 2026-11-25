@@ -99,6 +99,17 @@ Each part ends with a report: commits, `git diff --stat origin/master..vr -- <co
   - VR sources are listed in `SurrealEngine/VR/VR.cmake` (this includes `VulkanRenderDeviceVR.cpp`
     and the launcher's `VRSettingsPage`). `VRSettings::Available()` replaces the legacy
     `#ifdef` in the launcher page.
-- [ ] Part B
+- [x] Part B (stack items 12-14). Verified on Monado (static controller poses): FOCUSED and
+  stereo frames, the HUD tablet and menu plane draw paths run, the laser hits the plane and moves
+  the cursor; the desktop build is unchanged. Not verified: how anything looks, and closing the
+  menu back to the HUD (a second Escape left the Unreal menu open). Deviations:
+  - `DescriptorSetManager::GetViewArrayIndex` (binding a render target view) is its own commit
+    in the middle of the stack.
+  - `RenderSubsystem::ResetCanvas` takes an optional UI scale boost, so the HUD stays legible
+    on the small tablet.
+  - The desktop window always mirrors the UI canvas; the 2D-over-black path is gone.
+  - `OpenWeaponWheel`/`OpenItemWheel` are accepted as button commands but do nothing until
+    Part C.
+  - The `OnPlayerPossessed`/`AfterCalcView` hooks were not needed yet.
 - [ ] Part C
 - [ ] Part D
