@@ -1801,6 +1801,9 @@ void GLRenderDevice::Draw3DLine(vec4 Color, uint32_t LineFlags, vec3 P1, vec3 P2
 		SetPipeline(&ScenePass.LinePipeline[occlude]);
 		SetDescriptorSet(PF_Highlighted);
 		vec4 color = ApplyInverseGamma(vec4(Color.x, Color.y, Color.z, 1.0f));
+		// The line pipeline blends ONE / ONE_MINUS_SRC_ALPHA, so premultiply. Alpha is coverage, not gamma'd.
+		if (LineFlags & LINE_Transparent)
+			color = vec4(color.r * Color.w, color.g * Color.w, color.b * Color.w, Color.w);
 
 		auto alloc = ReserveVertices(2, 2);
 		if (alloc.vptr)
