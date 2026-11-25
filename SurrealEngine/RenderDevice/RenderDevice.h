@@ -126,6 +126,11 @@ public:
 	virtual bool SupportsTextureFormat(TextureFormat Format) = 0;
 	virtual void UpdateTextureRect(TextureInfo& Info, int U, int V, int UL, int VL) = 0;
 
+	// VR: redirect drawing (Lock..Unlock) into one eye's render target until EndEyeFrame, which hands
+	// the image to the VR runtime. BeginEyeFrame returns false on devices or sessions without VR.
+	virtual bool BeginEyeFrame(int eyeIndex) { return false; }
+	virtual void EndEyeFrame(int eyeIndex) {}
+
 	bool ParseCommand(std::string* cmd, const std::string& keyword) { return false; }
 
 	Widget* Viewport = nullptr;

@@ -87,11 +87,14 @@ public:
 	VisibleFrame MainFrame;
 
 private:
+	friend class VRRenderer;
+
 	void DrawScene();
 	void DrawScene(const VisibleFrame::ViewSetup& view);
 	void BeginSceneFrame();
 
 	void ResetCanvas();
+	void ResetCanvas(int width, int height);
 	void PreRender();
 	void RenderOverlays();
 	void PostRender();

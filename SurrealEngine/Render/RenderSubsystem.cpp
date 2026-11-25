@@ -3,6 +3,7 @@
 #include "RenderSubsystem.h"
 #include "RenderDevice/RenderDevice.h"
 #include "GameWindow.h"
+#include "VR/VRModule.h"
 #include "Packages/Engine/USurrealClient.h"
 #include "Packages/Engine/UConsole.h"
 #include "Packages/Engine/UViewport.h"
@@ -39,6 +40,10 @@ void RenderSubsystem::DrawGame(float levelTimeElapsed)
 	}
 
 	Device->Brightness = engine->client->Brightness;
+
+	if (engine->vr->DrawFrame(this, vec4(flashScale, 1.0f), vec4(flashFog, 1.0f)))
+		return;
+
 	Device->Lock(vec4(flashScale, 1.0f), vec4(flashFog, 1.0f), vec4(0.0f), nullptr, nullptr);
 
 	ResetCanvas();

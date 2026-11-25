@@ -1,6 +1,7 @@
 #include "Precomp.h"
 #include "VRModule.h"
 #include "VRSubsystem.h"
+#include "VRRenderer.h"
 #include "LauncherSettings.h"
 #include "Utils/Logger.h"
 
@@ -25,10 +26,12 @@ void VRModule::Init()
 	}
 
 	subsystem = VRSubsystem::Create(true, settings.VR.RenderScale);
+	renderer = std::make_unique<VRRenderer>(subsystem.get());
 }
 
 void VRModule::Shutdown()
 {
+	renderer.reset();
 	subsystem = std::make_unique<NullVRSubsystem>();
 }
 
@@ -48,4 +51,9 @@ void VRModule::Tick(float timeElapsed)
 	if (!IsActive())
 		return;
 	subsystem->SyncInput();
+}
+
+bool VRModule::DrawFrame(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog)
+{
+	return renderer && IsActive() && renderer->DrawFrame(render, flashScale, flashFog);
 }
