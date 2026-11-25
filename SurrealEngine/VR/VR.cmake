@@ -12,6 +12,8 @@ set(SURREAL_VR_SOURCES
 	SurrealEngine/VR/VRRenderer.h
 	SurrealEngine/VR/VRActorDraw.cpp
 	SurrealEngine/VR/VRActorDraw.h
+	SurrealEngine/VR/VRAimIndicator.cpp
+	SurrealEngine/VR/VRAimIndicator.h
 	SurrealEngine/VR/VRHands.cpp
 	SurrealEngine/VR/VRHands.h
 	SurrealEngine/VR/VRHud.cpp
