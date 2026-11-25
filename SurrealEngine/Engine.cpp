@@ -236,6 +236,7 @@ void Engine::Run()
 				ExpressionValue::Variable(&CameraRotation, rotprop)
 				});
 		}
+		vr->AfterCalcView();
 
 		UpdateAudio();
 
@@ -884,6 +885,7 @@ void Engine::PossessSavedPlayer()
 	CallEvent(viewport->Actor(), EventName::Possess);
 
 	render->OnMapLoaded();
+	vr->OnPlayerPossessed();
 }
 
 void Engine::SaveGameToSlot(int32_t slotNum, const std::string& saveDescription) const
@@ -1044,6 +1046,7 @@ void Engine::LoginPlayer()
 	CallEvent(LevelInfo->Game(), EventName::PostLogin, { ExpressionValue::ObjectValue(pawn) });
 
 	render->OnMapLoaded();
+	vr->OnPlayerPossessed();
 }
 
 UZoneInfo* Engine::GetZoneActor(int zoneIndex)

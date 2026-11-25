@@ -2,6 +2,7 @@
 #include "VRRenderer.h"
 #include "VRSubsystem.h"
 #include "VRPlayerInput.h"
+#include "VRHands.h"
 #include "Engine.h"
 #include "Render/RenderSubsystem.h"
 #include "Render/VisibleFrame.h"
@@ -138,6 +139,7 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 				device->Lock(flashScale, flashFog, vec4(0.0f), nullptr, nullptr);
 				render->ResetCanvas(width, height);
 				render->DrawScene(EyeViewSetup(eyes[i], input->RemoveRoomScaleOffset(eyes[i].Position), width, height));
+				DrawHandMarkers(render);
 				render->RenderOverlays();
 				if (drawHud)
 					DrawHudEye(render, eyes[i]);
@@ -189,6 +191,32 @@ void VRRenderer::DrawHudEye(RenderSubsystem* render, const VRSubsystem::EyeView&
 	// Same camera as the scene just drawn, so the tablet stays fixed to the hand it is placed from
 	SetupEyeNode(HudNode, eye, engine->CameraLocation, engine->CameraRotation);
 	render->Device->DrawTexturedQuad3D(&HudNode, hud.Corners, QuadUVs, PF_Highlighted);
+}
+
+void VRRenderer::DrawHandMarkers(RenderSubsystem* render)
+{
+	// Draw3DLine uses the scene node that was set last, so set the eye's own after DrawScene
+	render->Device->SetSceneNode(&render->MainFrame.Frame);
+
+	// Pushed 10cm out along the aim ray, leaving the space at the hand to whatever it holds
+	const float cmToUU = 0.01f * MetersToUnrealUnits;
+	const float markerOffset = 10.0f * cmToUU;
+	const float armLength = VRHands::HandRadius() * 1.3f * 0.15f;
+	const float armSpread = armLength;
+	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
+	{
+		const VRHands::HandPose& pose = hands->GetHand(hand);
+		if (!pose.Valid)
+			continue;
+
+		vec4 color = (hand == VRSubsystem::HandLeft) ? vec4(0.35f, 0.75f, 1.0f, 1.0f) : vec4(1.0f, 0.65f, 0.25f, 1.0f);
+		vec3 apex = pose.Position + pose.Forward * markerOffset;
+		vec3 tip = apex + pose.Forward * armLength;
+		vec3 left = apex - pose.Forward * (armLength * 0.5f) - pose.Right * armSpread;
+		vec3 right = apex - pose.Forward * (armLength * 0.5f) + pose.Right * armSpread;
+		render->Device->Draw3DLine(&render->MainFrame.Frame, color, LINE_DepthCued, tip, left);
+		render->Device->Draw3DLine(&render->MainFrame.Frame, color, LINE_DepthCued, tip, right);
+	}
 }
 
 void VRRenderer::DrawDesktopMirror(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog)

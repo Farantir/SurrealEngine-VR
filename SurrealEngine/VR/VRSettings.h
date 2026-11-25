@@ -51,6 +51,8 @@ struct VRSettings
 	// carries the HUD tablet.
 	VRHand MenuPointerHand = VRHand::Right;
 	VRHand HudHand = VRHand::Left;
+	// Radius of each hand's collider for triggers and movers, in Unreal units. Roughly a fist.
+	int HandColliderRadius = 6;
 
 	// HUD tablet, in centimetres. The height follows the canvas aspect; the forearm offset slides it back
 	// from the hand towards the elbow, the wrist offset lifts it off the back of the wrist.

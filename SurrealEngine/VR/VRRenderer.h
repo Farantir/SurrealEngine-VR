@@ -8,6 +8,7 @@
 
 class RenderSubsystem;
 class VRPlayerInput;
+class VRHands;
 
 // Draws one game frame for a head-mounted display: the 3D scene once per eye, from the tracked head
 // pose, into the render device's eye targets. The 2D layer goes to the UI canvas, which is shown on the
@@ -17,7 +18,7 @@ class VRPlayerInput;
 class VRRenderer
 {
 public:
-	VRRenderer(VRSubsystem* vr, const VRPlayerInput* input) : vr(vr), input(input), menu(vr, input), hud(vr, input) {}
+	VRRenderer(VRSubsystem* vr, const VRPlayerInput* input, const VRHands* hands) : vr(vr), input(input), hands(hands), menu(vr, input), hud(vr, input) {}
 
 	// Returns false (having drawn nothing) when no VR frame can be rendered right now; the caller then
 	// draws the normal desktop frame.
@@ -29,6 +30,8 @@ private:
 	bool DrawUICanvas(RenderSubsystem* render, bool opaque);
 	void DrawMenuEye(RenderSubsystem* render, const VRSubsystem::EyeView& eye);
 	void DrawHudEye(RenderSubsystem* render, const VRSubsystem::EyeView& eye);
+	// A small V on each tracked hand, pointing along its aim, coloured per hand
+	void DrawHandMarkers(RenderSubsystem* render);
 	void DrawDesktopMirror(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog);
 
 	// A scene node for drawing into an eye from the given camera
@@ -36,6 +39,7 @@ private:
 
 	VRSubsystem* vr = nullptr;
 	const VRPlayerInput* input = nullptr;
+	const VRHands* hands = nullptr;
 	VRMenu menu;
 	VRHud hud;
 

@@ -76,6 +76,7 @@ VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 	AddHeading(layout, "Hands:");
 	MenuPointerHand = AddDropdownRow(layout, "Menu pointer hand (its trigger clicks):", { "Left", "Right" });
 	HudHand = AddDropdownRow(layout, "HUD tablet wrist:", { "Left", "Right" });
+	HandColliderRadius = AddNumberRow(layout, "Hand reach for triggers and buttons (Unreal units):");
 
 	AddHeading(layout, "HUD tablet:");
 	TabletWidth = AddNumberRow(layout, "Width (cm):");
@@ -185,6 +186,7 @@ void VRSettingsPage::Load(const VRSettings& settings)
 
 	MenuPointerHand->SetSelectedItem((int)settings.MenuPointerHand);
 	HudHand->SetSelectedItem((int)settings.HudHand);
+	HandColliderRadius->SetTextInt(settings.HandColliderRadius);
 	TabletWidth->SetTextInt(settings.HudTabletWidthCm);
 	TabletForearmOffset->SetTextInt(settings.HudTabletForearmOffsetCm);
 	TabletWristOffset->SetTextInt(settings.HudTabletWristOffsetCm);
@@ -221,6 +223,8 @@ void VRSettingsPage::Save()
 
 	vr.MenuPointerHand = (VRHand)std::max(MenuPointerHand->GetSelectedItem(), 0);
 	vr.HudHand = (VRHand)std::max(HudHand->GetSelectedItem(), 0);
+	if (HandColliderRadius->GetTextInt() > 0)
+		vr.HandColliderRadius = std::clamp(HandColliderRadius->GetTextInt(), 1, 100);
 	if (TabletWidth->GetTextInt() > 0)
 		vr.HudTabletWidthCm = std::clamp(TabletWidth->GetTextInt(), 5, 100);
 	vr.HudTabletForearmOffsetCm = std::clamp(TabletForearmOffset->GetTextInt(), -100, 100);

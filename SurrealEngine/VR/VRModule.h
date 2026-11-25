@@ -6,6 +6,7 @@
 class VRSubsystem;
 class VRRenderer;
 class VRPlayerInput;
+class VRHands;
 class RenderSubsystem;
 
 // The single entry point core engine code uses for VR. Engine owns one for its whole lifetime; until
@@ -31,6 +32,10 @@ public:
 	// Engine hooks
 	void OnWindowOpened();
 	void Tick(float timeElapsed);
+	// Right after PlayerCalcView, before the frame is drawn
+	void AfterCalcView();
+	// After the player pawn was logged in or a saved one possessed: everything held from the old level goes
+	void OnPlayerPossessed();
 
 	// Draws the game frame for the headset (and the 2D layer to the window). Returns false when VR is
 	// not active, in which case the caller draws the normal desktop frame.
@@ -39,5 +44,6 @@ public:
 private:
 	std::unique_ptr<VRSubsystem> subsystem;
 	std::unique_ptr<VRPlayerInput> input;
+	std::unique_ptr<VRHands> hands;
 	std::unique_ptr<VRRenderer> renderer;
 };
