@@ -16,6 +16,8 @@ set(SURREAL_VR_SOURCES
 )
 
 set(SURREAL_OPENXR_SOURCES
+	SurrealEngine/VR/OpenXRSubsystem.cpp
+	SurrealEngine/VR/OpenXRSubsystem.h
 )
 
 if(ENABLE_OPENXR)

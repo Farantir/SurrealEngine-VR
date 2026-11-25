@@ -4,6 +4,7 @@
 #include "CachedTexture.h"
 #include "Utils/Logger.h"
 #include "Packages/Engine/Resources/Level/UModel.h"
+#include "VR/VRSubsystem.h"
 #include <surrealgpu/vulkanbuilders.h>
 #include <surrealgpu/vulkanswapchain.h>
 #include <surrealgpu/vulkansurface.h>
@@ -11,14 +12,18 @@
 #include <cmath>
 #include <stdexcept>
 
-VulkanRenderDevice::VulkanRenderDevice(Widget* InViewport)
+VulkanRenderDevice::VulkanRenderDevice(Widget* InViewport, VRSubsystem* vr)
 {
 	Viewport = InViewport;
+	VRSys = vr;
 
 	try
 	{
+		Array<std::string> vrInstanceExtensions = VRSys ? VRSys->GetRequiredVulkanInstanceExtensions() : Array<std::string>();
+
 		std::shared_ptr<VulkanInstance> instance = VulkanInstanceBuilder()
 			.RequireExtensions(Viewport->GetVulkanInstanceExtensions())
+			.RequireExtensions(std::vector<std::string>(vrInstanceExtensions.begin(), vrInstanceExtensions.end()))
 			.OptionalSwapchainColorspace()
 			.DebugLayer(UseDebugLayer)
 			.Create();
@@ -34,6 +39,13 @@ VulkanRenderDevice::VulkanRenderDevice(Widget* InViewport)
 		deviceBuilder.RequireExtension(VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME);
 		deviceBuilder.RequireExtension(VK_KHR_SAMPLER_MIRROR_CLAMP_TO_EDGE_EXTENSION_NAME);
 		deviceBuilder.SelectDevice(VkDeviceIndex);
+		if (VRSys)
+		{
+			for (const std::string& ext : VRSys->GetRequiredVulkanDeviceExtensions(nullptr))
+				deviceBuilder.RequireExtension(ext);
+			if (VkPhysicalDevice vrDevice = VRSys->GetRequiredPhysicalDevice(instance->Instance))
+				deviceBuilder.SelectDevice(vrDevice);
+		}
 		Device = deviceBuilder.Create(surface->Instance);
 
 		bool supportsBindless =
@@ -73,6 +85,9 @@ VulkanRenderDevice::VulkanRenderDevice(Widget* InViewport)
 		LogMessage(std::string("Vulkan device: ") + props.deviceName);
 		LogMessage("Vulkan device type: " + deviceType);
 		LogMessage("Vulkan version: " + apiVersion + " (api) " + driverVersion + " (driver)");
+
+		if (VRSys && !VRSys->InitSession(instance->Instance, Device->PhysicalDevice.Device, Device->device, Device->GraphicsFamily, 0))
+			LogMessage("VR: could not start an OpenXR session - continuing without VR");
 	}
 	catch (const std::exception& e)
 	{
