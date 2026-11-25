@@ -1956,7 +1956,15 @@ void GLRenderDevice::SetSceneNode(SceneNode* Frame)
 	SceneViewport.MaxDepth = 1.0f;
 	SetViewport(SceneViewport);
 
-	SceneConstants.ObjectToProjection = mat4::frustum(-RProjZ, RProjZ, -Aspect * RProjZ, Aspect * RProjZ, 1.0f, 32768.0f, handedness::left, clipzrange::negative_positive_w);
+	if (Frame->UseProvidedProjection)
+	{
+		// The provided projection uses a [0,w] depth range; remap z to GL's [-w,w] (z' = 2z - w).
+		SceneConstants.ObjectToProjection = mat4::translate(0.0f, 0.0f, -1.0f) * mat4::scale(1.0f, 1.0f, 2.0f) * Frame->Projection;
+	}
+	else
+	{
+		SceneConstants.ObjectToProjection = mat4::frustum(-RProjZ, RProjZ, -Aspect * RProjZ, Aspect * RProjZ, 1.0f, 32768.0f, handedness::left, clipzrange::negative_positive_w);
+	}
 
 	// TBD; do this or do like UE1 does and do the transform on the CPU?
 	// maybe optionally do one or the other? transform on CPU can be super slow --Xaleros

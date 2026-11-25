@@ -26,6 +26,9 @@ struct SceneNode
 	mat4 ObjectToWorld;
 	mat4 WorldToView;
 	mat4 Projection;
+	// Use Projection as-is (zero_positive_w clip range) instead of the symmetric frustum the device
+	// derives from FovAngle. Needed for asymmetric projections such as VR eyes.
+	bool UseProvidedProjection = false;
 
 	vec4 NearClip = vec4(0.0f, 0.0f, 1.0f, -1.0f);
 	float Zoom = 1.0f;
