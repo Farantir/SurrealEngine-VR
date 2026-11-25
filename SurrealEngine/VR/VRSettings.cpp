@@ -111,6 +111,8 @@ void VRSettings::Load(const JsonValue& vr)
 	LoadEnum(vr, "MenuPointerHand", MenuPointerHand, HandNames);
 	LoadEnum(vr, "HudHand", HudHand, HandNames);
 	LoadPositive(vr, "HandColliderRadius", HandColliderRadius);
+	if (Has(vr, "PickupHands"))
+		PickupHands = (VRPickupHands)std::clamp(vr["PickupHands"].to_int(), 0, 2);
 	LoadInt(vr, "WeaponScalePercent", WeaponScalePercent);
 	LoadInt(vr, "WeaponForwardOffsetCm", WeaponForwardOffsetCm);
 	LoadInt(vr, "WeaponRightOffsetCm", WeaponRightOffsetCm);
@@ -172,6 +174,7 @@ JsonValue VRSettings::Save() const
 	vr["MenuPointerHand"] = SaveEnum(MenuPointerHand, HandNames);
 	vr["HudHand"] = SaveEnum(HudHand, HandNames);
 	vr["HandColliderRadius"] = JsonValue::number(HandColliderRadius);
+	vr["PickupHands"] = JsonValue::number((int)PickupHands);
 	vr["WeaponScalePercent"] = JsonValue::number(WeaponScalePercent);
 	vr["WeaponForwardOffsetCm"] = JsonValue::number(WeaponForwardOffsetCm);
 	vr["WeaponRightOffsetCm"] = JsonValue::number(WeaponRightOffsetCm);

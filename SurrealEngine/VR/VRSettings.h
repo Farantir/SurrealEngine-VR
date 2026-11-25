@@ -17,6 +17,14 @@ enum class VRMovementReference
 	Head        // the direction the headset faces
 };
 
+// Which hands collect a pickup by touching it. Stored as its number.
+enum class VRPickupHands
+{
+	Off,
+	OffHand, // every hand but the weapon hand
+	Both
+};
+
 enum class VRTurnMode
 {
 	Snap,   // a flick of the turn stick rotates by SnapTurnDegrees
@@ -52,8 +60,9 @@ struct VRSettings
 	VRHand WeaponHand = VRHand::Right;
 	VRHand MenuPointerHand = VRHand::Right;
 	VRHand HudHand = VRHand::Left;
-	// Radius of each hand's collider for triggers and movers, in Unreal units. Roughly a fist.
+	// Radius of each hand's collider for triggers, movers and pickups, in Unreal units. Roughly a fist.
 	int HandColliderRadius = 6;
+	VRPickupHands PickupHands = VRPickupHands::Both;
 
 	// Weapon placement on the weapon hand's aim pose. All zero is the weapon rigidly on the raw pose.
 	// First-person meshes are modelled tiny, hence the large default scale.

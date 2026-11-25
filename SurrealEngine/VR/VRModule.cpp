@@ -71,7 +71,7 @@ void VRModule::AfterCalcView()
 	if (!IsActive())
 		return;
 	input->OverrideViewAfterCalcView();
-	hands->Tick(*input);
+	hands->Tick(*input, *wheel);
 }
 
 void VRModule::OnPlayerPossessed()
