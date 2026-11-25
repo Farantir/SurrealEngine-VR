@@ -11,26 +11,30 @@
 #include "Packages/Engine/Actors/Info/ULevelInfo.h"
 #include "Packages/Extension/Windows/TabGroup/URootWindow.h"
 
-void VisibleFrame::Process(const vec3& location, const mat4& worldToView, const Coords& viewRotation, bool mirrorFlag, int portalDepth, const Array<PortalSpan>& portalSpans, const vec4& portalPlane)
+void VisibleFrame::Process(const ViewSetup& setup)
 {
 	engine->render->Stats.Frames++;
 
 	Device = engine->render->Device;
 	FrameCounter = engine->render->FrameCounter++;
-	MirrorFlag = mirrorFlag;
-	PortalDepth = portalDepth;
+	MirrorFlag = setup.MirrorFlag;
+	PortalDepth = setup.PortalDepth;
 
-	SetupSceneFrame(worldToView);
+	SetupSceneFrame(setup);
+
+	static const Array<PortalSpan> noPortalSpans;
 
 	Clipper.numDrawSpans = 0;
 	Clipper.numSurfs = 0;
 	Clipper.numTris = 0;
-	Clipper.Setup(Frame.Projection * Frame.WorldToView * Frame.ObjectToWorld, portalSpans, portalPlane);
+	Clipper.Setup(Frame.Projection * Frame.WorldToView * Frame.ObjectToWorld, setup.PortalSpans ? *setup.PortalSpans : noPortalSpans, setup.PortalPlane);
 
-	ViewLocation = vec4(location, 1.0f);
-	ViewZone = FindZoneAt(location);
+	ViewLocation = vec4(setup.Location, 1.0f);
+	ViewZone = FindZoneAt(setup.Location);
 	//ViewZoneMask = ViewZone ? 1ULL << ViewZone : -1;
-	ViewRotation = viewRotation;
+	ViewRotation = setup.ViewRotation;
+	HeadCoords = setup.HeadCoords;
+	HeadPosition = setup.HeadPosition;
 
 	OpaqueNodes.clear();
 	Actors.clear();
@@ -41,7 +45,60 @@ void VisibleFrame::Process(const vec3& location, const mat4& worldToView, const 
 	ProcessNode(&engine->Level->Model->Nodes[0]);
 }
 
-void VisibleFrame::SetupSceneFrame(const mat4& worldToView)
+// What a frame seen through `portal` inherits from this one: clip spans, recursion depth, and the render
+// target size, projection and head pose. Callers fill in the rest.
+VisibleFrame::ViewSetup VisibleFrame::NestedViewSetup(const VisiblePortal& portal) const
+{
+	ViewSetup setup;
+	setup.MirrorFlag = MirrorFlag;
+	setup.PortalDepth = PortalDepth + 1;
+	setup.PortalSpans = &portal.Spans;
+	setup.ViewportWidth = ViewportWidth;
+	setup.ViewportHeight = ViewportHeight;
+	setup.UseProvidedProjection = Frame.UseProvidedProjection;
+	setup.ProvidedProjection = Frame.Projection;
+	setup.HeadCoords = HeadCoords;
+	setup.HeadPosition = HeadPosition;
+	return setup;
+}
+
+void VisibleFrame::SetupSceneFrame(const ViewSetup& setup)
+{
+	ViewportWidth = setup.ViewportWidth;
+	ViewportHeight = setup.ViewportHeight;
+	if (ViewportWidth > 0 && ViewportHeight > 0)
+	{
+		Frame.XB = 0;
+		Frame.YB = 0;
+		Frame.X = ViewportWidth;
+		Frame.Y = ViewportHeight;
+		Frame.FX = (float)ViewportWidth;
+		Frame.FY = (float)ViewportHeight;
+	}
+	else
+	{
+		SetupViewportRect();
+	}
+
+	Frame.FX2 = Frame.FX * 0.5f;
+	Frame.FY2 = Frame.FY * 0.5f;
+	Frame.ObjectToWorld = mat4::identity();
+	Frame.WorldToView = setup.WorldToView;
+	Frame.FovAngle = engine->CameraFovAngle;
+	Frame.UseProvidedProjection = setup.UseProvidedProjection;
+	if (setup.UseProvidedProjection)
+	{
+		Frame.Projection = setup.ProvidedProjection;
+	}
+	else
+	{
+		float Aspect = Frame.FY / Frame.FX;
+		float RProjZ = (float)std::tan(radians(Frame.FovAngle) * 0.5f);
+		Frame.Projection = mat4::frustum(-RProjZ, RProjZ, -Aspect * RProjZ, Aspect * RProjZ, 1.0f, 32768.0f, handedness::left, clipzrange::zero_positive_w);
+	}
+}
+
+void VisibleFrame::SetupViewportRect()
 {
 	Frame.XB = engine->viewport->ViewportX();
 	Frame.YB = engine->viewport->ViewportY();
@@ -87,17 +144,6 @@ void VisibleFrame::SetupSceneFrame(const mat4& worldToView)
 		Frame.FX = w;
 		Frame.FY = h;
 	}
-
-	Frame.FX2 = Frame.FX * 0.5f;
-	Frame.FY2 = Frame.FY * 0.5f;
-	Frame.ObjectToWorld = mat4::identity();
-	Frame.WorldToView = worldToView;
-	Frame.FovAngle = engine->CameraFovAngle;
-	float Aspect = Frame.FY / Frame.FX;
-	float RProjZ = (float)std::tan(radians(Frame.FovAngle) * 0.5f);
-	float RFX2 = 2.0f * RProjZ / Frame.FX;
-	float RFY2 = 2.0f * RProjZ * Aspect / Frame.FY;
-	Frame.Projection = mat4::frustum(-RProjZ, RProjZ, -Aspect * RProjZ, Aspect * RProjZ, 1.0f, 32768.0f, handedness::left, clipzrange::zero_positive_w);
 }
 
 void VisibleFrame::ProcessNode(BspNode* node)
@@ -386,6 +432,10 @@ void VisibleFrame::DrawCoronas()
 	SceneNode frame2d = Frame;
 	frame2d.ObjectToWorld = mat4::identity();
 	frame2d.WorldToView = mat4::identity();
+	// VisibleCorona::Draw projects through Frame.Projection itself and then draws a tile, which the
+	// device positions assuming its own symmetric FovAngle frustum. Using a provided (possibly
+	// asymmetric) projection here would apply the asymmetry twice.
+	frame2d.UseProvidedProjection = false;
 	Device->SetSceneNode(&frame2d);
 
 	for (VisibleCorona &corona : Coronas)
@@ -430,14 +480,21 @@ void VisibleFrame::DrawPortals()
 
 		if (portal.SkyZone)
 		{
+			// The sky follows the head's rotation but not its position: it is infinitely far away.
 			mat4 skyToView =
 				Coords::ViewToRenderDev().ToMatrix() *
+				HeadCoords.Inverse().ToMatrix() *
 				ViewRotation.Inverse().ToMatrix() *
 				Coords::Rotation(portal.SkyZone->Rotation()).ToMatrix() *
 				Coords::Location(portal.SkyZone->Location()).ToMatrix();
 
+			ViewSetup setup = NestedViewSetup(portal);
+			setup.Location = portal.SkyZone->Location();
+			setup.WorldToView = skyToView;
+			setup.ViewRotation = ViewRotation * Coords::Rotation(portal.SkyZone->Rotation());
+
 			VisibleFrame skyframe;
-			skyframe.Process(portal.SkyZone->Location(), skyToView, ViewRotation * Coords::Rotation(portal.SkyZone->Rotation()), MirrorFlag, PortalDepth + 1, portal.Spans);
+			skyframe.Process(setup);
 			Device->SetSceneNode(&skyframe.Frame);
 			skyframe.Draw();
 		}
@@ -446,7 +503,12 @@ void VisibleFrame::DrawPortals()
 			// Warp camera
 			vec3 newLocation = WarpLocationToOtherSide(portal.WarpZone, ViewLocation.xyz());
 			Coords rotation = WarpRotationToOtherSide(portal.WarpZone, ViewRotation);
-			mat4 worldToView = Coords::ViewToRenderDev().ToMatrix() * rotation.Inverse().ToMatrix() * mat4::translate(-newLocation);
+			mat4 worldToView =
+				Coords::ViewToRenderDev().ToMatrix() *
+				HeadCoords.Inverse().ToMatrix() *
+				Coords::Location(HeadPosition).ToMatrix() *
+				rotation.Inverse().ToMatrix() *
+				mat4::translate(-newLocation);
 
 			// Find clipping plane for portal and warp it
 			auto node = portal.Nodes.front().Node;
@@ -458,8 +520,14 @@ void VisibleFrame::DrawPortals()
 			if (!isFrontfacing)
 				portalPlane = -portalPlane;
 
+			ViewSetup setup = NestedViewSetup(portal);
+			setup.Location = newLocation;
+			setup.WorldToView = worldToView;
+			setup.ViewRotation = rotation;
+			setup.PortalPlane = portalPlane;
+
 			VisibleFrame portalframe;
-			portalframe.Process(newLocation, worldToView, rotation, MirrorFlag, PortalDepth + 1, portal.Spans, portalPlane);
+			portalframe.Process(setup);
 			Device->SetSceneNode(&portalframe.Frame);
 			portalframe.Draw();
 		}
@@ -470,11 +538,19 @@ void VisibleFrame::DrawPortals()
 			vec3 v = model->Points[surface.pBase];
 			vec3 n = model->Vectors[surface.vNormal];
 			mat4 mirrorRotation = mat4::mirror(n);
+			// Frame.WorldToView already includes the head pose.
 			mat4 mirrorToView = Frame.WorldToView * mat4::translate(v) * mirrorRotation * mat4::translate(-v);
 			vec4 portalPlane(n, -dot(v, n));
 
+			ViewSetup setup = NestedViewSetup(portal);
+			setup.Location = ViewLocation.xyz();
+			setup.WorldToView = mirrorToView;
+			setup.ViewRotation = ViewRotation * Coords::FromMatrix(mirrorRotation).Inverse();
+			setup.MirrorFlag = !MirrorFlag;
+			setup.PortalPlane = portalPlane;
+
 			VisibleFrame mirrorframe;
-			mirrorframe.Process(ViewLocation.xyz(), mirrorToView, ViewRotation * Coords::FromMatrix(mirrorRotation).Inverse(), !MirrorFlag, PortalDepth + 1, portal.Spans, portalPlane);
+			mirrorframe.Process(setup);
 			Device->SetSceneNode(&mirrorframe.Frame);
 			mirrorframe.Draw();
 		}
