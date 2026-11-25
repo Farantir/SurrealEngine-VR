@@ -65,6 +65,13 @@ private:
 	PlacementRows AddPlacementRows(VBoxLayout* layout, const std::string& heading);
 	PlacementRows WeaponPlacement;
 
+	// Wheel
+	LineEdit* WheelRadius = nullptr;
+	LineEdit* WheelDeadzone = nullptr;
+	LineEdit* WheelWeaponScale = nullptr;
+	LineEdit* WheelItemScale = nullptr;
+	LineEdit* WheelIconScale = nullptr;
+
 	// HUD tablet
 	LineEdit* TabletWidth = nullptr;
 	LineEdit* TabletForearmOffset = nullptr;

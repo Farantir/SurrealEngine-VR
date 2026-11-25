@@ -119,6 +119,12 @@ void VRSettings::Load(const JsonValue& vr)
 	LoadInt(vr, "WeaponYawOffsetDegrees", WeaponYawOffsetDegrees);
 	LoadInt(vr, "WeaponRollOffsetDegrees", WeaponRollOffsetDegrees);
 
+	LoadPositive(vr, "WheelRadiusCm", WheelRadiusCm);
+	LoadPositive(vr, "WheelSelectDeadzoneCm", WheelSelectDeadzoneCm);
+	LoadInt(vr, "WheelEntryScalePercent", WheelEntryScalePercent);
+	LoadInt(vr, "WheelItemScalePercent", WheelItemScalePercent);
+	LoadInt(vr, "WheelIconScalePercent", WheelIconScalePercent);
+
 	LoadPositive(vr, "HudTabletWidthCm", HudTabletWidthCm);
 	LoadInt(vr, "HudTabletForearmOffsetCm", HudTabletForearmOffsetCm);
 	LoadInt(vr, "HudTabletWristOffsetCm", HudTabletWristOffsetCm);
@@ -165,6 +171,12 @@ JsonValue VRSettings::Save() const
 	vr["WeaponPitchOffsetDegrees"] = JsonValue::number(WeaponPitchOffsetDegrees);
 	vr["WeaponYawOffsetDegrees"] = JsonValue::number(WeaponYawOffsetDegrees);
 	vr["WeaponRollOffsetDegrees"] = JsonValue::number(WeaponRollOffsetDegrees);
+
+	vr["WheelRadiusCm"] = JsonValue::number(WheelRadiusCm);
+	vr["WheelSelectDeadzoneCm"] = JsonValue::number(WheelSelectDeadzoneCm);
+	vr["WheelEntryScalePercent"] = JsonValue::number(WheelEntryScalePercent);
+	vr["WheelItemScalePercent"] = JsonValue::number(WheelItemScalePercent);
+	vr["WheelIconScalePercent"] = JsonValue::number(WheelIconScalePercent);
 
 	vr["HudTabletWidthCm"] = JsonValue::number(HudTabletWidthCm);
 	vr["HudTabletForearmOffsetCm"] = JsonValue::number(HudTabletForearmOffsetCm);

@@ -3,6 +3,7 @@
 #include "VRSubsystem.h"
 #include "VRPlayerInput.h"
 #include "VRHands.h"
+#include "VRWheel.h"
 #include "VRActorDraw.h"
 #include "LauncherSettings.h"
 #include "Packages/Engine/UViewport.h"
@@ -146,6 +147,7 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 				DrawingEye = true;
 				render->DrawScene(EyeViewSetup(eyes[i], input->RemoveRoomScaleOffset(eyes[i].Position), width, height));
 				DrawHandMarkers(render);
+				wheelRenderer.Draw(render);
 				render->RenderOverlays();
 				DrawingEye = false;
 				if (drawHud)
@@ -207,6 +209,13 @@ bool VRRenderer::DrawActor(RenderSubsystem* render, UActor* actor, bool wirefram
 	UPlayerPawn* pawn = UObject::TryCast<UPlayerPawn>(engine->viewport->Actor());
 	if (!pawn || pawn->Weapon() != actor)
 		return false;
+
+	// The weapon wheel is picking a replacement, so the held weapon keeps out of the way
+	if (wheel->IsOpen() && wheel->IsWeaponWheel())
+	{
+		render->Device->SetSceneNode(&render->Canvas.Frame);
+		return true;
+	}
 
 	const VRHands::HandPose& hand = hands->GetHand(VRPlayerInput::WeaponHandIndex());
 	if (!hand.Valid)

@@ -65,6 +65,14 @@ struct VRSettings
 	int WeaponYawOffsetDegrees = 0;
 	int WeaponRollOffsetDegrees = 0;
 
+	// Wheel, in centimetres. The three scales are separate on purpose: pickup meshes of weapons and of
+	// items model at unrelated sizes, and the icon fallback is a fixed-size billboard.
+	int WheelRadiusCm = 20;
+	int WheelSelectDeadzoneCm = 4;
+	int WheelEntryScalePercent = 7;
+	int WheelItemScalePercent = 15;
+	int WheelIconScalePercent = 36;
+
 	// HUD tablet, in centimetres. The height follows the canvas aspect; the forearm offset slides it back
 	// from the hand towards the elbow, the wrist offset lifts it off the back of the wrist.
 	int HudTabletWidthCm = 18;

@@ -5,10 +5,12 @@
 #include "VRSubsystem.h"
 #include "VRHud.h"
 #include "VRMenu.h"
+#include "VRWheelRenderer.h"
 
 class RenderSubsystem;
 class VRPlayerInput;
 class VRHands;
+class VRWheel;
 class UActor;
 
 // Draws one game frame for a head-mounted display: the 3D scene once per eye, from the tracked head
@@ -19,7 +21,8 @@ class UActor;
 class VRRenderer
 {
 public:
-	VRRenderer(VRSubsystem* vr, const VRPlayerInput* input, const VRHands* hands) : vr(vr), input(input), hands(hands), menu(vr, input), hud(vr, input) {}
+	VRRenderer(VRSubsystem* vr, const VRPlayerInput* input, const VRHands* hands, const VRWheel* wheel)
+		: vr(vr), input(input), hands(hands), wheel(wheel), menu(vr, input), hud(vr, input), wheelRenderer(wheel) {}
 
 	// Returns false (having drawn nothing) when no VR frame can be rendered right now; the caller then
 	// draws the normal desktop frame.
@@ -45,8 +48,10 @@ private:
 	VRSubsystem* vr = nullptr;
 	const VRPlayerInput* input = nullptr;
 	const VRHands* hands = nullptr;
+	const VRWheel* wheel = nullptr;
 	VRMenu menu;
 	VRHud hud;
+	VRWheelRenderer wheelRenderer;
 
 	// Set while the scene and overlays of an eye are drawn
 	bool DrawingEye = false;
