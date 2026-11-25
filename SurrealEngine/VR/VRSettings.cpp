@@ -2,6 +2,15 @@
 #include "VRSettings.h"
 #include <cstdlib>
 
+bool VRSettings::Available()
+{
+#ifdef USE_OPENXR
+	return true;
+#else
+	return false;
+#endif
+}
+
 bool VRSettings::IsEnabled() const
 {
 	if (const char* env = std::getenv("SE_VR"))

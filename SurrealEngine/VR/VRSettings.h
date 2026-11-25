@@ -12,6 +12,9 @@ struct VRSettings
 	// Percentage of the OpenXR runtime's recommended per-eye resolution to render at.
 	int RenderScale = 100;
 
+	// Whether this build was compiled with OpenXR at all.
+	static bool Available();
+
 	// Enabled, unless the SE_VR environment variable overrides it (1 = on, 0 = off) for this run only.
 	bool IsEnabled() const;
 

@@ -10,6 +10,7 @@ class LauncherButtonbar;
 class PlayGamePage;
 class SettingsPage;
 class GameFoldersPage;
+class VRSettingsPage;
 struct GameLaunchInfo;
 
 class LauncherWindow : public Widget
@@ -35,6 +36,7 @@ private:
 	VideoSettingsPage* GraphicsSettings = nullptr;
 	AudioSettingsPage* AudioSettings = nullptr;
 	GameFoldersPage* GameFolders = nullptr;
+	VRSettingsPage* VRPage = nullptr;
 
 	int ExecResult = -1;
 };

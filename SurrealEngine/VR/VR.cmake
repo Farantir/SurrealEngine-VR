@@ -16,6 +16,8 @@ set(SURREAL_VR_SOURCES
 	SurrealEngine/VR/VRSettings.h
 	SurrealEngine/VR/VRSubsystem.cpp
 	SurrealEngine/VR/VRSubsystem.h
+	SurrealEngine/UI/Launcher/VRSettingsPage.cpp
+	SurrealEngine/UI/Launcher/VRSettingsPage.h
 )
 
 set(SURREAL_OPENXR_SOURCES
