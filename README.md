@@ -4,6 +4,15 @@
 
 Surreal Engine is a project that aims to reimplement Unreal Engine 1; currently focused on making Unreal (Gold) and Unreal Tournament (UT99) playable. The scope of this project might expand to cover more UE1 games in the future.
 
+## This fork: VR
+
+This is a fork of Surreal Engine that adds VR through OpenXR. The branch `vr` is upstream `master` plus a
+small stack of VR commits, rebased onto upstream regularly.
+
+* VR is compiled in by default; the CMake option `ENABLE_OPENXR` (needs Python3 at build time) turns it off.
+* VR needs the Vulkan render device. Turn it on in the launcher's **VR** tab.
+* See [VR.md](Docs/VR.md) for controls, settings, the code layout and known limitations.
+
 ## Current Status
 
 Please refer to [Status.md](Docs/Status.md) for the current status of Surreal Engine!
