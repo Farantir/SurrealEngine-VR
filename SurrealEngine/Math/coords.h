@@ -3,6 +3,7 @@
 #include "Math/vec.h"
 #include "Math/mat.h"
 #include "Math/rotator.h"
+#include <cmath>
 
 class Coords
 {
@@ -236,4 +237,29 @@ inline Coords Coords::FromMatrix(const mat4& coordsmatrix)
 	coords.YAxis = vec3(coordsmatrix[4], coordsmatrix[5], coordsmatrix[6]);
 	coords.ZAxis = vec3(coordsmatrix[8], coordsmatrix[9], coordsmatrix[10]);
 	return coords;
+}
+
+// The inverse of Coords::Rotation: recovers a Rotator, including roll, from an object's world-space
+// forward (its local +X) and up (its local +Z). Rotator::FromVector only gives yaw and pitch.
+//
+// Roll is the twist of `up` about `forward`, measured against the zero-roll frame Coords::Rotation
+// produces. Exact round trip of Coords::Rotation for any yaw/roll and pitch within +-80 degrees; at
+// forward == +-world up roll is undefined and falls back to 0.
+inline Rotator RotatorFromForwardUp(const vec3& forward, const vec3& up)
+{
+	const float scale = 0x10000 / (2.0f * 3.14159265359f);
+	vec3 f = normalize(forward);
+	float yaw = std::atan2(f.y, f.x);
+	float pitch = std::atan2(f.z, std::sqrt(f.x * f.x + f.y * f.y));
+
+	float roll = 0.0f;
+	vec3 refRight = cross(f, vec3(0.0f, 0.0f, 1.0f)); // length cos(pitch); zero only when f is +-world up
+	if (dot(refRight, refRight) > 1e-8f)
+	{
+		vec3 rightRef = -normalize(refRight); // Coords::Rotation's YAxis at roll 0
+		vec3 upRef = cross(f, rightRef);      // its ZAxis at roll 0
+		roll = std::atan2(dot(up, rightRef), dot(up, upRef));
+	}
+
+	return Rotator((int)std::lround(pitch * scale), (int)std::lround(yaw * scale), (int)std::lround(roll * scale));
 }
