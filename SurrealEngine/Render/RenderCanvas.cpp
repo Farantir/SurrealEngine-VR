@@ -31,12 +31,12 @@ void RenderSubsystem::ResetCanvas()
 	ResetCanvas(engine->viewport->ViewportWidth(), engine->viewport->ViewportHeight());
 }
 
-void RenderSubsystem::ResetCanvas(int width, int height)
+void RenderSubsystem::ResetCanvas(int width, int height, int uiScaleBoost)
 {
 	// Scale the UI so it matches what you saw on a 1024x768 CRT monitor for Unreal and other older games.
 	// Assume 1280x960 for UT and newer.
 	int vertResolution = engine->LaunchInfo.ue1Version < 400 ? 768 : 960;
-	Canvas.uiscale = std::max((height + vertResolution / 2) / vertResolution, 1);
+	Canvas.uiscale = std::max((height + vertResolution / 2) / vertResolution, 1) + uiScaleBoost;
 
 	SceneNode frame;
 	Canvas.Frame.XB = 0;

@@ -75,6 +75,12 @@ VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 
 	AddHeading(layout, "Hands:");
 	MenuPointerHand = AddDropdownRow(layout, "Menu pointer hand (its trigger clicks):", { "Left", "Right" });
+	HudHand = AddDropdownRow(layout, "HUD tablet wrist:", { "Left", "Right" });
+
+	AddHeading(layout, "HUD tablet:");
+	TabletWidth = AddNumberRow(layout, "Width (cm):");
+	TabletForearmOffset = AddNumberRow(layout, "Distance back along the forearm (cm):");
+	TabletWristOffset = AddNumberRow(layout, "Height above the wrist (cm):");
 
 	AddHeading(layout, "Controller buttons (left hand, right hand):");
 	for (int button = 0; button < VRSubsystem::ButtonCount; button++)
@@ -178,6 +184,10 @@ void VRSettingsPage::Load(const VRSettings& settings)
 	SmoothTurnSpeed->SetTextInt(settings.SmoothTurnDegreesPerSecond);
 
 	MenuPointerHand->SetSelectedItem((int)settings.MenuPointerHand);
+	HudHand->SetSelectedItem((int)settings.HudHand);
+	TabletWidth->SetTextInt(settings.HudTabletWidthCm);
+	TabletForearmOffset->SetTextInt(settings.HudTabletForearmOffsetCm);
+	TabletWristOffset->SetTextInt(settings.HudTabletWristOffsetCm);
 
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
 	{
@@ -210,6 +220,11 @@ void VRSettingsPage::Save()
 		vr.SmoothTurnDegreesPerSecond = std::clamp(SmoothTurnSpeed->GetTextInt(), 1, 720);
 
 	vr.MenuPointerHand = (VRHand)std::max(MenuPointerHand->GetSelectedItem(), 0);
+	vr.HudHand = (VRHand)std::max(HudHand->GetSelectedItem(), 0);
+	if (TabletWidth->GetTextInt() > 0)
+		vr.HudTabletWidthCm = std::clamp(TabletWidth->GetTextInt(), 5, 100);
+	vr.HudTabletForearmOffsetCm = std::clamp(TabletForearmOffset->GetTextInt(), -100, 100);
+	vr.HudTabletWristOffsetCm = std::clamp(TabletWristOffset->GetTextInt(), -100, 100);
 
 	// A command the list does not offer (hand-edited Settings.json) shows and saves as unbound
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)

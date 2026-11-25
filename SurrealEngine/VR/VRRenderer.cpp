@@ -7,6 +7,7 @@
 #include "Render/VisibleFrame.h"
 #include "RenderDevice/RenderDevice.h"
 #include "Packages/Engine/UConsole.h"
+#include "Packages/Engine/Resources/Level/UModel.h"
 #include <cmath>
 
 namespace
@@ -111,12 +112,13 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 		if (menuOpen)
 		{
 			menu.Update(eyes);
-			drewCanvas = DrawUICanvas(render, true);
 		}
 		else
 		{
 			menu.Reset();
 		}
+		drewCanvas = DrawUICanvas(render, menuOpen);
+		bool drawHud = drewCanvas && !menuOpen && hud.Update(engine->CameraLocation, engine->CameraRotation);
 
 		render->BeginSceneFrame();
 		for (int i = 0; i < VRSubsystem::EyeCount; i++)
@@ -137,6 +139,8 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 				render->ResetCanvas(width, height);
 				render->DrawScene(EyeViewSetup(eyes[i], input->RemoveRoomScaleOffset(eyes[i].Position), width, height));
 				render->RenderOverlays();
+				if (drawHud)
+					DrawHudEye(render, eyes[i]);
 				if (engine->LaunchInfo.IsDeusEx())
 					render->PostRenderFlash();
 				device->EndFlash();
@@ -149,18 +153,7 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 	vr->EndFrame();
 
 	if (drewCanvas)
-	{
 		DrawDesktopMirror(render, flashScale, flashFog);
-	}
-	else
-	{
-		// The 2D layer goes to the desktop window over a black world
-		device->Lock(flashScale, flashFog, vec4(0.0f), nullptr, nullptr);
-		render->ResetCanvas();
-		render->PreRender();
-		render->PostRender();
-		device->Unlock(true);
-	}
 	return true;
 }
 
@@ -171,7 +164,9 @@ bool VRRenderer::DrawUICanvas(RenderSubsystem* render, bool opaque)
 		return false;
 
 	device->Lock(vec4(0.5f, 0.5f, 0.5f, 1.0f), vec4(0.0f, 0.0f, 0.0f, 1.0f), vec4(0.0f, 0.0f, 0.0f, opaque ? 1.0f : 0.0f), nullptr, nullptr);
-	render->ResetCanvas(VRMenu::CanvasWidth, VRMenu::CanvasHeight);
+	// The tablet is small, so the HUD gets a larger UI scale to stay legible on it; the menu plane is
+	// large enough at the normal scale.
+	render->ResetCanvas(VRMenu::CanvasWidth, VRMenu::CanvasHeight, opaque ? 0 : 3);
 	render->PreRender();
 	render->PostRender();
 	device->Unlock(false);
@@ -187,6 +182,13 @@ void VRRenderer::DrawMenuEye(RenderSubsystem* render, const VRSubsystem::EyeView
 	// Not depth tested, so the thin beam reads on top of the plane it ends on
 	if (menu.LaserValid)
 		render->Device->Draw3DLine(&MenuNode, vec4(0.2f, 0.8f, 1.0f, 1.0f), 0, menu.LaserStart, menu.LaserEnd);
+}
+
+void VRRenderer::DrawHudEye(RenderSubsystem* render, const VRSubsystem::EyeView& eye)
+{
+	// Same camera as the scene just drawn, so the tablet stays fixed to the hand it is placed from
+	SetupEyeNode(HudNode, eye, engine->CameraLocation, engine->CameraRotation);
+	render->Device->DrawTexturedQuad3D(&HudNode, hud.Corners, QuadUVs, PF_Highlighted);
 }
 
 void VRRenderer::DrawDesktopMirror(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog)
