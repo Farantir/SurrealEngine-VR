@@ -69,8 +69,8 @@ void VisibleSprite::Draw(VisibleFrame* frame, UActor* actor)
 
 	drawscale *= 0.5f;
 
-	vec3 sideAxis = frame->ViewRotation.YAxis * (texwidth * drawscale);
-	vec3 upAxis = frame->ViewRotation.ZAxis * (texheight * drawscale);
+	vec3 sideAxis = frame->HeadLocalToWorld(frame->HeadCoords.YAxis) * (texwidth * drawscale);
+	vec3 upAxis = frame->HeadLocalToWorld(frame->HeadCoords.ZAxis) * (texheight * drawscale);
 
 	vec3 color = clamp(actor->ScaleGlow(), 0.0f, 1.0f);
 

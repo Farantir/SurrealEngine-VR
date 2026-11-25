@@ -88,6 +88,8 @@ public:
 
 private:
 	void DrawScene();
+	void DrawScene(const VisibleFrame::ViewSetup& view);
+	void BeginSceneFrame();
 
 	void ResetCanvas();
 	void PreRender();

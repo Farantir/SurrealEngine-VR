@@ -15,6 +15,19 @@ void RenderSubsystem::DrawScene()
 	if (!engine->Level)
 		return;
 
+	BeginSceneFrame();
+
+	VisibleFrame::ViewSetup view;
+	view.Location = engine->CameraLocation;
+	view.ViewRotation = Coords::Rotation(engine->CameraRotation);
+	view.WorldToView = Coords::ViewToRenderDev().ToMatrix() * Coords::Rotation(engine->CameraRotation).Inverse().ToMatrix() * Coords::Location(engine->CameraLocation).ToMatrix();
+	DrawScene(view);
+}
+
+// Per-frame scene preparation, separate from DrawScene(view) so a frame drawn from several views
+// (stereo) does it only once.
+void RenderSubsystem::BeginSceneFrame()
+{
 	engine->Level->Light.BeginFrame();
 	TextureFrameCounter++;
 
@@ -24,9 +37,14 @@ void RenderSubsystem::DrawScene()
 		if (actor)
 			actor->UpdateBspInfo();
 	}
+}
 
-	mat4 worldToView = Coords::ViewToRenderDev().ToMatrix() * Coords::Rotation(engine->CameraRotation).Inverse().ToMatrix() * Coords::Location(engine->CameraLocation).ToMatrix();
-	MainFrame.Process(engine->CameraLocation, worldToView, Coords::Rotation(engine->CameraRotation));
+void RenderSubsystem::DrawScene(const VisibleFrame::ViewSetup& view)
+{
+	if (!engine->Level)
+		return;
+
+	MainFrame.Process(view);
 	MainFrame.Draw();
 	MainFrame.DrawCoronas();
 }
@@ -81,8 +99,11 @@ void RenderSubsystem::DrawViewport(UViewportWindow* viewport)
 
 	rotation += viewport->relRotation();
 
-	mat4 worldToView = Coords::ViewToRenderDev().ToMatrix() * Coords::Rotation(rotation).Inverse().ToMatrix() * Coords::Location(location).ToMatrix();
-	MainFrame.Process(location, worldToView, Coords::Rotation(rotation));
+	VisibleFrame::ViewSetup view;
+	view.Location = location;
+	view.ViewRotation = Coords::Rotation(rotation);
+	view.WorldToView = Coords::ViewToRenderDev().ToMatrix() * Coords::Rotation(rotation).Inverse().ToMatrix() * Coords::Location(location).ToMatrix();
+	MainFrame.Process(view);
 	MainFrame.Draw();
 	MainFrame.DrawCoronas();
 
