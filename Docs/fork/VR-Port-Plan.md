@@ -138,3 +138,22 @@ Each part ends with a report: commits, `git diff --stat origin/master..vr -- <co
   - The aim indicator draws from `VR/VRAimIndicator.*`, called by `VRRenderer`.
   - `VRHands::Tick` takes the wheel, for the pickup gate.
   - No core-file leaks found; `VisibleFrame::ViewSetup` carries only generic view data.
+
+## Next session (handover, 2026-11-25)
+
+The port is complete: 30 commits on `vr`, every one builds, verified on Monado; nothing pushed yet.
+The current binary is deployed to both `build/Unreal Gold/System/` and `build/Unreal Tournament GOTY/System/`.
+
+1. The user works through `Docs/fork/VR-Headset-Tests.md` in the headset. Fix what fails, as new
+   commits (or `fixup!` commits squashed with `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/master`).
+2. Then: drop the four "Mark Part X of the VR port done" commits, delete this file in the same step,
+   push `vr` to `fork` (`git push -u fork vr`), and the user makes `vr` the default branch on GitHub.
+3. Optional: send the generic commits upstream as PRs (RotatorFromForwardUp, provided projection,
+   Draw3DLine opt-in alpha, VisibleFrame ViewSetup, Vulkan device-by-handle, the input-button ordering
+   fix). Each one upstream shrinks the fork's rebase surface; ViewSetup (~170 lines in VisibleFrame)
+   is the biggest conflict risk.
+4. Ongoing: `git fetch origin && git rebase origin/master` (rerere on), rebuild, `fork-tools/se-test.sh --vr`,
+   then `git push --force-with-lease fork vr`.
+
+Testing default: `fork-tools/se-test.sh [--vr] [--game "Unreal Tournament GOTY"] [--time N] -- --url=<map>`
+(background window via `kwin-bg`, no input, null audio sink, Monado qwerty for VR). Headset only for user tests.
