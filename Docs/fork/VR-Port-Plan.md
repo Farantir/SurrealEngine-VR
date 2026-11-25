@@ -1,0 +1,95 @@
+# VR port plan (working doc, delete when the port is done)
+
+The `vr` branch rebuilds the VR work from the frozen tag `vr-legacy` on top of `origin/master`, as a
+small stack of commits that is rebased onto upstream regularly. `vr-legacy` mixed VR with non-VR fixes
+that have since landed upstream in different form; only VR code is ported.
+
+Reference for behaviour: `git show vr-legacy:Docs/VR.md`. Reference for code: `git show vr-legacy:<path>`,
+and `git diff eb035dd9 vr-legacy -- <path>` (eb035dd9 = where legacy forked from upstream). The legacy
+diff to core files also contains non-VR save/travel/collision/lighting changes: **do not port those**.
+
+## Branches
+
+- `master` mirrors `origin/master` (never commit to it).
+- `vr` = `origin/master` + VR stack. Default branch on the fork. Updated with
+  `git fetch origin && git rebase origin/master` (rerere is on), then force-pushed to `fork/vr`.
+- Non-VR fixes go on their own branch off `origin/master` as upstream PR candidates, never into `vr`.
+
+## Modularity rules
+
+Goal: upstream rebases conflict only on a few hook lines.
+
+1. All VR logic lives in **new files**: `SurrealEngine/VR/*`, `UI/Launcher/VRSettingsPage.*`,
+   `RenderDevice/Vulkan/VulkanRenderDeviceVR.cpp`. New code in new files never conflicts.
+2. Core files get **hooks only**: a call, a forward declaration, a member, a `friend`. No VR algorithms
+   in `RenderSubsystem.cpp`, `Engine.cpp`, `VulkanRenderDevice.cpp`, `LauncherSettings.cpp`.
+3. **One façade.** `Engine` owns a single `std::unique_ptr<VRModule> vr` (`VR/VRModule.h`). It owns
+   `VRSubsystem` (OpenXR or Null), `VRPlayerInput`, `VRHands`, `VRWheel`, `VRRenderer`. Core code
+   includes only `VR/VRModule.h` and calls its methods; it never sees the parts.
+   `VRModule` always exists; when VR is inactive every hook is a cheap no-op.
+4. No `#ifdef USE_OPENXR` outside `VR/` (and CMake). The Null subsystem handles "built without VR".
+5. `ENABLE_OPENXR` CMake option (default ON). OFF must build and run as plain upstream.
+6. Generic engine changes VR needs (useful without VR) are separate commits at the bottom of the
+   stack, written so they could be sent upstream on their own.
+7. Every commit builds; the desktop game runs unchanged with VR off.
+8. Commit messages: short, imperative, no bug IDs, no AI/Claude references, no Co-Authored-By.
+
+## Hook surface (target)
+
+| Core file | Hook |
+| --- | --- |
+| `CMakeLists.txt` | option, FetchContent OpenXR loader, VR source list |
+| `Engine.h/.cpp` | `vr` member; create in `Run`; `vr->OnWindowOpened()`; `vr->Tick(dt)` in `UpdateInput`; `vr->AfterCalcView()` after `PlayerCalcView`; `vr->OnPlayerPossessed()` after login |
+| `GameWindow`, `RenderDevice::Create` | pass `VRSubsystem*` through so Vulkan can create an OpenXR-compatible instance/device |
+| `RenderDevice.h` | small virtual VR interface (eye frames, UI canvas frame, textured 3D quad), default no-op; `FSceneNode::UseProvidedProjection` |
+| `VulkanRenderDevice.h/.cpp` | members + minimal hooks in ctor/`Lock`/`SetSceneNode`; implementations in `VulkanRenderDeviceVR.cpp` |
+| `RenderSubsystem.h/.cpp` | `friend class VRRenderer;` and one branch in `DrawGame` that hands the frame to `VRRenderer` |
+| `RenderCanvas.cpp`, `RenderScene.cpp`, `VisibleFrame` | minimal per-eye hooks (skip PreRender/PostRender per eye, weapon-in-hand `DrawActor` override, `HeadCoords` billboarding) |
+| `LauncherSettings.h/.cpp` | `VRSettings VR;` member, load/save delegated to `VR/VRSettings.cpp` |
+| `LauncherWindow.cpp` | add the VR tab |
+
+## Commit stack (in order)
+
+Generic, upstreamable:
+1. `RotatorFromForwardUp` in `Math/coords.h`
+2. `FSceneNode::UseProvidedProjection` (asymmetric projections)
+3. `Draw3DLine` honours alpha (premultiply) in every backend
+4. `HeadCoords` on `VisibleFrame` for billboarding (identity on desktop)
+5. Launcher `ScrollWidget` scrollbar, if upstream still lacks one
+6. Any `SurrealGPU` builder / `DescriptorSetManager` helpers the VR Vulkan path needs
+
+Dev tooling:
+7. `SE_AUTOLAUNCH=<index>` env var skips the launcher (calls `GameFolderSelection::UpdateList()` first)
+
+VR:
+8. Build: `ENABLE_OPENXR` option + OpenXR loader; `VRSubsystem` base + Null; `VRSettings`; `VRModule` façade wired into `Engine` (no behaviour yet)
+9. OpenXR subsystem: instance/session, Vulkan instance/device participation
+10. Stereo rendering + head tracking (Vulkan eye targets, `VRRenderer::DrawGame`)
+11. Launcher VR tab (Session group: Enabled, RenderScale); later commits extend it with their group
+12. Input foundation, locomotion, turning, jump/crouch, button mapping/keybindings, height recalibration
+13. Pause menu on a world plane + pointer laser
+14. Wrist HUD tablet
+15. Hands + hand colliders (triggers, movers)
+16. Hand aim + muzzle-origin fire, weapon in hand, fire haptics, charging-weapon fix
+17. Weapon/item wheel incl. pickup-mesh materials (forced `bUnlit`, orientation), active item on off hand
+18. Touch to pick up
+19. Aim indicator: crosshair (drawn on top) + laser
+20. `Docs/VR.md`, README fork section
+
+## Parts (one agent each, ~150 tool calls)
+
+- **A**: commits 1–4, 6–11 (desktop must still work; VR session verified by the user in headset)
+- **B**: 12–14
+- **C**: 15–17
+- **D**: 18–20, 5 if needed, final pass on hook surface size
+
+Each part ends with a report: commits, `git diff --stat origin/master..vr -- <core files>`, open risks.
+
+## Status
+
+- [x] `vr-legacy` tag pushed to fork, `vr` branch created, rerere on
+- [x] fork docs moved to `Docs/fork/`
+- [ ] Part A
+- [ ] Part B
+- [ ] Part C
+- [ ] Part D
