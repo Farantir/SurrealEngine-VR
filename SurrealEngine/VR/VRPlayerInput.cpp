@@ -1,6 +1,7 @@
 #include "Precomp.h"
 #include "VRPlayerInput.h"
 #include "VRHands.h"
+#include "VRWheel.h"
 #include "Engine.h"
 #include "GameWindow.h"
 #include "LauncherSettings.h"
@@ -102,7 +103,8 @@ void VRPlayerInput::Tick(float timeElapsed)
 
 	// Turning and aim go before the buttons: a trigger press fires synchronously from the button path, and
 	// that shot must already leave along the hand. Turning first so the aim anchor includes this frame's turn.
-	if (LocalPlayer() && !IsMenuOpen())
+	// Not while a wheel is up: the hand is picking an entry, not aiming.
+	if (LocalPlayer() && !IsMenuOpen() && !wheel->IsOpen())
 	{
 		UpdateTurning(timeElapsed);
 		UpdateAim();
@@ -124,8 +126,11 @@ void VRPlayerInput::Tick(float timeElapsed)
 	else
 		UpdateJumpCrouch();
 
+	wheel->Tick(LocalPlayer());
+
 	// Watches the weapon rather than the trigger, so held-trigger auto fire buzzes too
-	UpdateFireHaptics();
+	if (!wheel->IsOpen())
+		UpdateFireHaptics();
 
 	// Keeps running behind the menu, or the body would be yanked to the head once the menu closes.
 	UpdateRoomScale();
@@ -136,6 +141,8 @@ void VRPlayerInput::UpdateButtons()
 	const auto& settings = LauncherSettings::Get().VR;
 	const int pointerHand = VRSettings::HandIndex(settings.MenuPointerHand);
 	bool menuOpen = IsMenuOpen();
+	if (menuOpen)
+		wheel->Close();
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
 	{
 		const VRSubsystem::ControllerState& controller = vr->GetController(hand);
@@ -170,6 +177,10 @@ void VRPlayerInput::UpdateButtons()
 				}
 			}
 
+			// The wheel's hand is busy picking an entry, whatever its trigger and trackpad are bound to
+			if ((button == VRSubsystem::Button_Trigger || button == VRSubsystem::Button_Trackpad) && wheel->IsOpen() && wheel->GetHand() == hand)
+				continue;
+
 			const std::string& command = settings.ButtonCommands[hand][button];
 			if (command == "OpenMenu")
 			{
@@ -183,7 +194,13 @@ void VRPlayerInput::UpdateButtons()
 				continue;
 			}
 			if (command == "OpenWeaponWheel" || command == "OpenItemWheel")
-				continue; // Native wheel modes, not script commands
+			{
+				if (isDown)
+					wheel->OpenFor(hand, LocalPlayer(), command == "OpenWeaponWheel");
+				else
+					wheel->Commit(hand, LocalPlayer());
+				continue;
+			}
 
 			engine->InputEvent(ButtonToKey(hand, button), type);
 		}

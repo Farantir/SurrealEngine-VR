@@ -7,6 +7,7 @@ class VRSubsystem;
 class VRRenderer;
 class VRPlayerInput;
 class VRHands;
+class VRWheel;
 class RenderSubsystem;
 class UActor;
 
@@ -49,5 +50,6 @@ private:
 	std::unique_ptr<VRSubsystem> subsystem;
 	std::unique_ptr<VRPlayerInput> input;
 	std::unique_ptr<VRHands> hands;
+	std::unique_ptr<VRWheel> wheel;
 	std::unique_ptr<VRRenderer> renderer;
 };

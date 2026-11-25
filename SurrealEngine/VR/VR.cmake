@@ -22,6 +22,10 @@ set(SURREAL_VR_SOURCES
 	SurrealEngine/VR/VRPlayerInput.cpp
 	SurrealEngine/VR/VRPlayerInput.h
 	SurrealEngine/VR/VRModule.h
+	SurrealEngine/VR/VRWheel.cpp
+	SurrealEngine/VR/VRWheel.h
+	SurrealEngine/VR/VRWheelRenderer.cpp
+	SurrealEngine/VR/VRWheelRenderer.h
 	SurrealEngine/VR/VRSettings.cpp
 	SurrealEngine/VR/VRSettings.h
 	SurrealEngine/VR/VRSubsystem.cpp

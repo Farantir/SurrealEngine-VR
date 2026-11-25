@@ -4,6 +4,7 @@
 #include "VRRenderer.h"
 #include "VRPlayerInput.h"
 #include "VRHands.h"
+#include "VRWheel.h"
 #include "LauncherSettings.h"
 #include "Utils/Logger.h"
 
@@ -29,14 +30,16 @@ void VRModule::Init()
 
 	subsystem = VRSubsystem::Create(true, settings.VR.RenderScale);
 	hands = std::make_unique<VRHands>(subsystem.get());
-	input = std::make_unique<VRPlayerInput>(subsystem.get(), hands.get());
-	renderer = std::make_unique<VRRenderer>(subsystem.get(), input.get(), hands.get());
+	wheel = std::make_unique<VRWheel>(subsystem.get(), hands.get());
+	input = std::make_unique<VRPlayerInput>(subsystem.get(), hands.get(), wheel.get());
+	renderer = std::make_unique<VRRenderer>(subsystem.get(), input.get(), hands.get(), wheel.get());
 }
 
 void VRModule::Shutdown()
 {
 	renderer.reset();
 	input.reset();
+	wheel.reset();
 	hands.reset();
 	subsystem = std::make_unique<NullVRSubsystem>();
 }
@@ -75,6 +78,8 @@ void VRModule::OnPlayerPossessed()
 {
 	if (hands)
 		hands->Reset();
+	if (wheel)
+		wheel->Close();
 }
 
 bool VRModule::DrawFrame(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog)

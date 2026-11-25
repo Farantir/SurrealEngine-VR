@@ -5,6 +5,7 @@
 #include "VRSubsystem.h"
 
 class VRHands;
+class VRWheel;
 
 // Drives the player from the headset and motion controllers: thumbstick movement and turning,
 // jump/crouch on the turn stick, controller buttons, and walking the pawn so it stays under the headset.
@@ -20,7 +21,7 @@ class VRHands;
 class VRPlayerInput
 {
 public:
-	VRPlayerInput(VRSubsystem* vr, const VRHands* hands) : vr(vr), hands(hands) {}
+	VRPlayerInput(VRSubsystem* vr, const VRHands* hands, VRWheel* wheel) : vr(vr), hands(hands), wheel(wheel) {}
 
 	// Overwrites the Joy1..Joy16 bindings with VR's own (VRSettings::ButtonCommands). Call once after the
 	// session is active; the stock ini Joy bindings are gamepad-shaped and wrong for hands.
@@ -65,6 +66,7 @@ private:
 
 	VRSubsystem* vr = nullptr;
 	const VRHands* hands = nullptr;
+	VRWheel* wheel = nullptr;
 
 	// The body yaw captured by UpdateAim this frame, for OverrideViewAfterCalcView to restore
 	Rotator AimAnchor = Rotator(0, 0, 0);

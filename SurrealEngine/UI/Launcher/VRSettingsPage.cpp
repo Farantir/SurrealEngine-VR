@@ -81,6 +81,13 @@ VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 
 	WeaponPlacement = AddPlacementRows(layout, "Weapon placement on the hand:");
 
+	AddHeading(layout, "Weapon and item wheel:");
+	WheelRadius = AddNumberRow(layout, "Radius (cm):");
+	WheelDeadzone = AddNumberRow(layout, "Centre distance that cancels (cm):");
+	WheelWeaponScale = AddNumberRow(layout, "Weapon model scale (%):");
+	WheelItemScale = AddNumberRow(layout, "Item model scale (%):");
+	WheelIconScale = AddNumberRow(layout, "Icon scale, for items without a model (%):");
+
 	AddHeading(layout, "HUD tablet:");
 	TabletWidth = AddNumberRow(layout, "Width (cm):");
 	TabletForearmOffset = AddNumberRow(layout, "Distance back along the forearm (cm):");
@@ -210,6 +217,12 @@ void VRSettingsPage::Load(const VRSettings& settings)
 	WeaponPlacement.Offset[4]->SetTextInt(settings.WeaponYawOffsetDegrees);
 	WeaponPlacement.Offset[5]->SetTextInt(settings.WeaponRollOffsetDegrees);
 
+	WheelRadius->SetTextInt(settings.WheelRadiusCm);
+	WheelDeadzone->SetTextInt(settings.WheelSelectDeadzoneCm);
+	WheelWeaponScale->SetTextInt(settings.WheelEntryScalePercent);
+	WheelItemScale->SetTextInt(settings.WheelItemScalePercent);
+	WheelIconScale->SetTextInt(settings.WheelIconScalePercent);
+
 	TabletWidth->SetTextInt(settings.HudTabletWidthCm);
 	TabletForearmOffset->SetTextInt(settings.HudTabletForearmOffsetCm);
 	TabletWristOffset->SetTextInt(settings.HudTabletWristOffsetCm);
@@ -257,6 +270,14 @@ void VRSettingsPage::Save()
 	vr.WeaponPitchOffsetDegrees = std::clamp(WeaponPlacement.Offset[3]->GetTextInt(), -180, 180);
 	vr.WeaponYawOffsetDegrees = std::clamp(WeaponPlacement.Offset[4]->GetTextInt(), -180, 180);
 	vr.WeaponRollOffsetDegrees = std::clamp(WeaponPlacement.Offset[5]->GetTextInt(), -180, 180);
+
+	if (WheelRadius->GetTextInt() > 0)
+		vr.WheelRadiusCm = std::clamp(WheelRadius->GetTextInt(), 1, 100);
+	if (WheelDeadzone->GetTextInt() > 0)
+		vr.WheelSelectDeadzoneCm = std::clamp(WheelDeadzone->GetTextInt(), 1, 100);
+	vr.WheelEntryScalePercent = std::clamp(WheelWeaponScale->GetTextInt(), 0, 5000);
+	vr.WheelItemScalePercent = std::clamp(WheelItemScale->GetTextInt(), 0, 5000);
+	vr.WheelIconScalePercent = std::clamp(WheelIconScale->GetTextInt(), 0, 5000);
 
 	if (TabletWidth->GetTextInt() > 0)
 		vr.HudTabletWidthCm = std::clamp(TabletWidth->GetTextInt(), 5, 100);
