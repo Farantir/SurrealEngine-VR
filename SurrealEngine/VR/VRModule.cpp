@@ -81,3 +81,8 @@ bool VRModule::DrawFrame(RenderSubsystem* render, const vec4& flashScale, const 
 {
 	return renderer && IsActive() && renderer->DrawFrame(render, flashScale, flashFog);
 }
+
+bool VRModule::DrawActor(RenderSubsystem* render, UActor* actor, bool wireframe)
+{
+	return renderer && IsActive() && renderer->DrawActor(render, actor, wireframe);
+}

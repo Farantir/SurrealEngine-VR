@@ -9,6 +9,7 @@
 class RenderSubsystem;
 class VRPlayerInput;
 class VRHands;
+class UActor;
 
 // Draws one game frame for a head-mounted display: the 3D scene once per eye, from the tracked head
 // pose, into the render device's eye targets. The 2D layer goes to the UI canvas, which is shown on the
@@ -23,6 +24,10 @@ public:
 	// Returns false (having drawn nothing) when no VR frame can be rendered right now; the caller then
 	// draws the normal desktop frame.
 	bool DrawFrame(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog);
+
+	// Canvas.DrawActor while an eye is drawn: the player's first-person weapon is drawn on the weapon hand
+	// instead of where the game placed it. Returns false for the normal draw.
+	bool DrawActor(RenderSubsystem* render, UActor* actor, bool wireframe);
 
 private:
 	// Runs the 2D layer (PreRender/PostRender) once into the UI canvas. Opaque clears to black; otherwise
@@ -42,6 +47,9 @@ private:
 	const VRHands* hands = nullptr;
 	VRMenu menu;
 	VRHud hud;
+
+	// Set while the scene and overlays of an eye are drawn
+	bool DrawingEye = false;
 
 	// The device keeps the scene node pointer until Unlock, so these outlive the draw call
 	SceneNode MenuNode;

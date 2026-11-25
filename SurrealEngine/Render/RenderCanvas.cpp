@@ -25,6 +25,7 @@
 #include "GameWindow.h"
 #include "VM/ScriptCall.h"
 #include "Engine.h"
+#include "VR/VRModule.h"
 
 void RenderSubsystem::ResetCanvas()
 {
@@ -136,6 +137,9 @@ void RenderSubsystem::DrawActor(UActor* actor, bool WireFrame, bool ClearZ)
 	Device->SetSceneNode(&MainFrame.Frame);
 	if (ClearZ)
 		Device->ClearZ();
+
+	if (engine->vr->DrawActor(this, actor, WireFrame))
+		return;
 
 	actor->bHidden() = false;
 	VisibleMesh vismesh;

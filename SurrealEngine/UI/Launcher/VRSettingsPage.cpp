@@ -79,6 +79,8 @@ VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 	HudHand = AddDropdownRow(layout, "HUD tablet wrist:", { "Left", "Right" });
 	HandColliderRadius = AddNumberRow(layout, "Hand reach for triggers and buttons (Unreal units):");
 
+	WeaponPlacement = AddPlacementRows(layout, "Weapon placement on the hand:");
+
 	AddHeading(layout, "HUD tablet:");
 	TabletWidth = AddNumberRow(layout, "Width (cm):");
 	TabletForearmOffset = AddNumberRow(layout, "Distance back along the forearm (cm):");
@@ -158,6 +160,17 @@ Dropdown* VRSettingsPage::AddDropdownRow(VBoxLayout* layout, const std::string& 
 	return dropdown;
 }
 
+VRSettingsPage::PlacementRows VRSettingsPage::AddPlacementRows(VBoxLayout* layout, const std::string& heading)
+{
+	PlacementRows rows;
+	AddHeading(layout, heading);
+	rows.Scale = AddNumberRow(layout, "Scale (%):");
+	const char* const labels[6] = { "Forward (cm):", "Right (cm):", "Up (cm):", "Pitch (degrees):", "Yaw (degrees):", "Roll (degrees):" };
+	for (int i = 0; i < 6; i++)
+		rows.Offset[i] = AddNumberRow(layout, labels[i]);
+	return rows;
+}
+
 CheckboxLabel* VRSettingsPage::AddCheckbox(VBoxLayout* layout, const std::string& text)
 {
 	auto checkbox = new CheckboxLabel(Container);
@@ -189,6 +202,14 @@ void VRSettingsPage::Load(const VRSettings& settings)
 	MenuPointerHand->SetSelectedItem((int)settings.MenuPointerHand);
 	HudHand->SetSelectedItem((int)settings.HudHand);
 	HandColliderRadius->SetTextInt(settings.HandColliderRadius);
+	WeaponPlacement.Scale->SetTextInt(settings.WeaponScalePercent);
+	WeaponPlacement.Offset[0]->SetTextInt(settings.WeaponForwardOffsetCm);
+	WeaponPlacement.Offset[1]->SetTextInt(settings.WeaponRightOffsetCm);
+	WeaponPlacement.Offset[2]->SetTextInt(settings.WeaponUpOffsetCm);
+	WeaponPlacement.Offset[3]->SetTextInt(settings.WeaponPitchOffsetDegrees);
+	WeaponPlacement.Offset[4]->SetTextInt(settings.WeaponYawOffsetDegrees);
+	WeaponPlacement.Offset[5]->SetTextInt(settings.WeaponRollOffsetDegrees);
+
 	TabletWidth->SetTextInt(settings.HudTabletWidthCm);
 	TabletForearmOffset->SetTextInt(settings.HudTabletForearmOffsetCm);
 	TabletWristOffset->SetTextInt(settings.HudTabletWristOffsetCm);
@@ -228,6 +249,15 @@ void VRSettingsPage::Save()
 	vr.HudHand = (VRHand)std::max(HudHand->GetSelectedItem(), 0);
 	if (HandColliderRadius->GetTextInt() > 0)
 		vr.HandColliderRadius = std::clamp(HandColliderRadius->GetTextInt(), 1, 100);
+	if (WeaponPlacement.Scale->GetTextInt() > 0)
+		vr.WeaponScalePercent = std::clamp(WeaponPlacement.Scale->GetTextInt(), 1, 5000);
+	vr.WeaponForwardOffsetCm = std::clamp(WeaponPlacement.Offset[0]->GetTextInt(), -100, 100);
+	vr.WeaponRightOffsetCm = std::clamp(WeaponPlacement.Offset[1]->GetTextInt(), -100, 100);
+	vr.WeaponUpOffsetCm = std::clamp(WeaponPlacement.Offset[2]->GetTextInt(), -100, 100);
+	vr.WeaponPitchOffsetDegrees = std::clamp(WeaponPlacement.Offset[3]->GetTextInt(), -180, 180);
+	vr.WeaponYawOffsetDegrees = std::clamp(WeaponPlacement.Offset[4]->GetTextInt(), -180, 180);
+	vr.WeaponRollOffsetDegrees = std::clamp(WeaponPlacement.Offset[5]->GetTextInt(), -180, 180);
+
 	if (TabletWidth->GetTextInt() > 0)
 		vr.HudTabletWidthCm = std::clamp(TabletWidth->GetTextInt(), 5, 100);
 	vr.HudTabletForearmOffsetCm = std::clamp(TabletForearmOffset->GetTextInt(), -100, 100);

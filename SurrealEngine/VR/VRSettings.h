@@ -55,6 +55,16 @@ struct VRSettings
 	// Radius of each hand's collider for triggers and movers, in Unreal units. Roughly a fist.
 	int HandColliderRadius = 6;
 
+	// Weapon placement on the weapon hand's aim pose. All zero is the weapon rigidly on the raw pose.
+	// First-person meshes are modelled tiny, hence the large default scale.
+	int WeaponScalePercent = 500;
+	int WeaponForwardOffsetCm = 0;
+	int WeaponRightOffsetCm = 0;
+	int WeaponUpOffsetCm = 0;
+	int WeaponPitchOffsetDegrees = 0;
+	int WeaponYawOffsetDegrees = 0;
+	int WeaponRollOffsetDegrees = 0;
+
 	// HUD tablet, in centimetres. The height follows the canvas aspect; the forearm offset slides it back
 	// from the hand towards the elbow, the wrist offset lifts it off the back of the wrist.
 	int HudTabletWidthCm = 18;
