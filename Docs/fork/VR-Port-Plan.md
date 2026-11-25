@@ -89,7 +89,16 @@ Each part ends with a report: commits, `git diff --stat origin/master..vr -- <co
 
 - [x] `vr-legacy` tag pushed to fork, `vr` branch created, rerere on
 - [x] fork docs moved to `Docs/fork/`
-- [ ] Part A
+- [x] Part A (stack items 1-4, 6-11). Verified on Monado: session reaches FOCUSED and submits
+  stereo frames in DmAriza; the desktop build reaches the level with audio. Deviations:
+  - The OpenXR input actions came along inside OpenXRSubsystem (they are only polled by
+    `VRModule::Tick`; nothing consumes them yet).
+  - In VR the 2D layer (HUD, console, menus) is drawn once per frame to the desktop window
+    over a black world. Part B replaces this with the UI canvas.
+  - Dev tooling was added: `SE_AUTOLAUNCH`, `SE_NO_INPUT`, `SE_VR` and `fork-tools/se-test.sh`.
+  - VR sources are listed in `SurrealEngine/VR/VR.cmake` (this includes `VulkanRenderDeviceVR.cpp`
+    and the launcher's `VRSettingsPage`). `VRSettings::Available()` replaces the legacy
+    `#ifdef` in the launcher page.
 - [ ] Part B
 - [ ] Part C
 - [ ] Part D
