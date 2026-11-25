@@ -255,6 +255,7 @@ void VulkanRenderDevice::FlushDrawBatchAndWait()
 	drawcommands->bindVertexBuffers(0, 1, vertexBuffers, offsets);
 	drawcommands->bindIndexBuffer(Buffers->SceneIndexBuffer->buffer, 0, VK_INDEX_TYPE_UINT32);
 	drawcommands->setViewport(0, 1, &viewportdesc);
+	SetSceneScissor(drawcommands);
 }
 
 void VulkanRenderDevice::Unlock(bool Blit)
@@ -986,6 +987,7 @@ void VulkanRenderDevice::SetSceneNode(SceneNode* Frame)
 	viewportdesc.minDepth = 0.1f;
 	viewportdesc.maxDepth = 1.0f;
 	commands->setViewport(0, 1, &viewportdesc);
+	SetSceneScissor(commands);
 
 	if (Frame->UseProvidedProjection)
 		pushconstants.objectToProjection = Frame->Projection;
@@ -998,6 +1000,16 @@ void VulkanRenderDevice::SetSceneNode(SceneNode* Frame)
 
 	pushconstants.objectToView = Frame->WorldToView * Frame->ObjectToWorld;
 	pushconstants.nearClip = Frame->NearClip;
+}
+
+// The scene pipelines use a dynamic scissor so they stay valid when render targets of different
+// sizes share them (they are only rebuilt when a target is recreated).
+void VulkanRenderDevice::SetSceneScissor(VulkanCommandBuffer* cmdbuffer)
+{
+	VkRect2D scissor = {};
+	scissor.extent.width = Textures->Scene->Width;
+	scissor.extent.height = Textures->Scene->Height;
+	cmdbuffer->setScissor(0, 1, &scissor);
 }
 
 void VulkanRenderDevice::PrecacheTexture(TextureInfo& Info, uint32_t PolyFlags)

@@ -5,6 +5,7 @@
 #include "glslang/glslang/Public/ShaderLang.h"
 #include "glslang/glslang/Public/ResourceLimits.h"
 #include "glslang/spirv/GlslangToSpv.h"
+#include <algorithm>
 
 void GLSLCompiler::Init()
 {
@@ -1827,6 +1828,12 @@ VulkanDeviceBuilder& VulkanDeviceBuilder::SelectDevice(int index)
 	return *this;
 }
 
+VulkanDeviceBuilder& VulkanDeviceBuilder::SelectDevice(VkPhysicalDevice device)
+{
+	requiredPhysicalDevice = device;
+	return *this;
+}
+
 std::vector<VulkanCompatibleDevice> VulkanDeviceBuilder::FindDevices(const std::shared_ptr<VulkanInstance>& instance)
 {
 	std::vector<VulkanCompatibleDevice> supportedDevices;
@@ -1956,6 +1963,14 @@ std::shared_ptr<VulkanDevice> VulkanDeviceBuilder::Create(std::shared_ptr<Vulkan
 		VulkanError("No Vulkan device found supports the minimum requirements of this application");
 
 	size_t selected = deviceIndex;
+	if (requiredPhysicalDevice != VK_NULL_HANDLE)
+	{
+		auto it = std::find_if(supportedDevices.begin(), supportedDevices.end(), [&](const VulkanCompatibleDevice& d) { return d.Device->Device == requiredPhysicalDevice; });
+		if (it != supportedDevices.end())
+			selected = it - supportedDevices.begin();
+		else
+			VulkanPrintLog("warning", "The requested physical device does not meet the minimum requirements - using the default device selection instead");
+	}
 	if (selected >= supportedDevices.size())
 		selected = 0;
 	return std::make_shared<VulkanDevice>(instance, surface, supportedDevices[selected]);
