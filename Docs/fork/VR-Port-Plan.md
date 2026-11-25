@@ -126,4 +126,15 @@ Each part ends with a report: commits, `git diff --stat origin/master..vr -- <co
   - `VRHands` only knows triggers and movers; `HandTarget::Pickup`, `PickupHands` and the grab haptic
     come with touch pickup in Part D. The aim ray (`AimRay`) also waits for the aim indicator.
   - Fire haptics read `FlashCount`, which Unreal Gold's weapons never change, so they only pulse in UT.
-- [ ] Part D
+- [x] Part D (stack items 18-20; item 5 not needed, upstream's ScrollWidget already has a scrollbar).
+  Verified on Monado (static poses) with temporary hooks: FOCUSED throughout; a pickup teleported into the
+  left hand gets its Touch from the hand and the grab is detected (ammo; weapons landing inside the body
+  cylinder are taken by the body, as intended); the aim ray is traced once per frame (traces = frames)
+  and the laser and crosshair draw once per eye, hitting at about 450 UU. Desktop (VR off) reaches the
+  level on Unreal Gold and UT99. `ENABLE_OPENXR=OFF` builds and runs with `SE_VR=1` forced. Not verified:
+  anything visual, the wall guard, the wheel gate and `PickupHands` modes, haptics. Deviations:
+  - The `Draw3DLine` alpha is now opt-in (`LINE_Transparent`); plain lines stay opaque as upstream. The
+    `fixup!` commit sits before the aim indicator commit, because the laser uses the new flag.
+  - The aim indicator draws from `VR/VRAimIndicator.*`, called by `VRRenderer`.
+  - `VRHands::Tick` takes the wheel, for the pickup gate.
+  - No core-file leaks found; `VisibleFrame::ViewSetup` carries only generic view data.
