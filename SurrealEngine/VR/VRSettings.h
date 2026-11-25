@@ -65,6 +65,16 @@ struct VRSettings
 	int WeaponYawOffsetDegrees = 0;
 	int WeaponRollOffsetDegrees = 0;
 
+	// The selected item on the other hand, placed like the weapon. Separate knobs, because item and
+	// weapon meshes are unrelated sizes.
+	int ItemScalePercent = 500;
+	int ItemForwardOffsetCm = 0;
+	int ItemRightOffsetCm = 0;
+	int ItemUpOffsetCm = 0;
+	int ItemPitchOffsetDegrees = 0;
+	int ItemYawOffsetDegrees = 0;
+	int ItemRollOffsetDegrees = 0;
+
 	// Wheel, in centimetres. The three scales are separate on purpose: pickup meshes of weapons and of
 	// items model at unrelated sizes, and the icon fallback is a fixed-size billboard.
 	int WheelRadiusCm = 20;

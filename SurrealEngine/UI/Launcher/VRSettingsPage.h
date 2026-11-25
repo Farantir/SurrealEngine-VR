@@ -64,6 +64,7 @@ private:
 	};
 	PlacementRows AddPlacementRows(VBoxLayout* layout, const std::string& heading);
 	PlacementRows WeaponPlacement;
+	PlacementRows ItemPlacement;
 
 	// Wheel
 	LineEdit* WheelRadius = nullptr;

@@ -80,6 +80,7 @@ VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 	HandColliderRadius = AddNumberRow(layout, "Hand reach for triggers and buttons (Unreal units):");
 
 	WeaponPlacement = AddPlacementRows(layout, "Weapon placement on the hand:");
+	ItemPlacement = AddPlacementRows(layout, "Active item placement on the other hand:");
 
 	AddHeading(layout, "Weapon and item wheel:");
 	WheelRadius = AddNumberRow(layout, "Radius (cm):");
@@ -217,6 +218,14 @@ void VRSettingsPage::Load(const VRSettings& settings)
 	WeaponPlacement.Offset[4]->SetTextInt(settings.WeaponYawOffsetDegrees);
 	WeaponPlacement.Offset[5]->SetTextInt(settings.WeaponRollOffsetDegrees);
 
+	ItemPlacement.Scale->SetTextInt(settings.ItemScalePercent);
+	ItemPlacement.Offset[0]->SetTextInt(settings.ItemForwardOffsetCm);
+	ItemPlacement.Offset[1]->SetTextInt(settings.ItemRightOffsetCm);
+	ItemPlacement.Offset[2]->SetTextInt(settings.ItemUpOffsetCm);
+	ItemPlacement.Offset[3]->SetTextInt(settings.ItemPitchOffsetDegrees);
+	ItemPlacement.Offset[4]->SetTextInt(settings.ItemYawOffsetDegrees);
+	ItemPlacement.Offset[5]->SetTextInt(settings.ItemRollOffsetDegrees);
+
 	WheelRadius->SetTextInt(settings.WheelRadiusCm);
 	WheelDeadzone->SetTextInt(settings.WheelSelectDeadzoneCm);
 	WheelWeaponScale->SetTextInt(settings.WheelEntryScalePercent);
@@ -270,6 +279,15 @@ void VRSettingsPage::Save()
 	vr.WeaponPitchOffsetDegrees = std::clamp(WeaponPlacement.Offset[3]->GetTextInt(), -180, 180);
 	vr.WeaponYawOffsetDegrees = std::clamp(WeaponPlacement.Offset[4]->GetTextInt(), -180, 180);
 	vr.WeaponRollOffsetDegrees = std::clamp(WeaponPlacement.Offset[5]->GetTextInt(), -180, 180);
+
+	if (ItemPlacement.Scale->GetTextInt() > 0)
+		vr.ItemScalePercent = std::clamp(ItemPlacement.Scale->GetTextInt(), 1, 5000);
+	vr.ItemForwardOffsetCm = std::clamp(ItemPlacement.Offset[0]->GetTextInt(), -100, 100);
+	vr.ItemRightOffsetCm = std::clamp(ItemPlacement.Offset[1]->GetTextInt(), -100, 100);
+	vr.ItemUpOffsetCm = std::clamp(ItemPlacement.Offset[2]->GetTextInt(), -100, 100);
+	vr.ItemPitchOffsetDegrees = std::clamp(ItemPlacement.Offset[3]->GetTextInt(), -180, 180);
+	vr.ItemYawOffsetDegrees = std::clamp(ItemPlacement.Offset[4]->GetTextInt(), -180, 180);
+	vr.ItemRollOffsetDegrees = std::clamp(ItemPlacement.Offset[5]->GetTextInt(), -180, 180);
 
 	if (WheelRadius->GetTextInt() > 0)
 		vr.WheelRadiusCm = std::clamp(WheelRadius->GetTextInt(), 1, 100);

@@ -40,6 +40,8 @@ private:
 	void DrawHudEye(RenderSubsystem* render, const VRSubsystem::EyeView& eye);
 	// A small V on each tracked hand, pointing along its aim, coloured per hand
 	void DrawHandMarkers(RenderSubsystem* render);
+	// The selected inventory item, held in the hand that is not the weapon hand
+	void DrawActiveItem(RenderSubsystem* render);
 	void DrawDesktopMirror(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog);
 
 	// A scene node for drawing into an eye from the given camera
