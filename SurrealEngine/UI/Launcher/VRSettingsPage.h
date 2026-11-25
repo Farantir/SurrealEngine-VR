@@ -53,6 +53,7 @@ private:
 	// Hands
 	Dropdown* MenuPointerHand = nullptr;
 	Dropdown* HudHand = nullptr;
+	LineEdit* HandColliderRadius = nullptr;
 
 	// HUD tablet
 	LineEdit* TabletWidth = nullptr;

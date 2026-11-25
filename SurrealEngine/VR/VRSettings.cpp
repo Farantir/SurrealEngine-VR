@@ -109,6 +109,7 @@ void VRSettings::Load(const JsonValue& vr)
 
 	LoadEnum(vr, "MenuPointerHand", MenuPointerHand, HandNames);
 	LoadEnum(vr, "HudHand", HudHand, HandNames);
+	LoadPositive(vr, "HandColliderRadius", HandColliderRadius);
 	LoadPositive(vr, "HudTabletWidthCm", HudTabletWidthCm);
 	LoadInt(vr, "HudTabletForearmOffsetCm", HudTabletForearmOffsetCm);
 	LoadInt(vr, "HudTabletWristOffsetCm", HudTabletWristOffsetCm);
@@ -146,6 +147,7 @@ JsonValue VRSettings::Save() const
 
 	vr["MenuPointerHand"] = SaveEnum(MenuPointerHand, HandNames);
 	vr["HudHand"] = SaveEnum(HudHand, HandNames);
+	vr["HandColliderRadius"] = JsonValue::number(HandColliderRadius);
 	vr["HudTabletWidthCm"] = JsonValue::number(HudTabletWidthCm);
 	vr["HudTabletForearmOffsetCm"] = JsonValue::number(HudTabletForearmOffsetCm);
 	vr["HudTabletWristOffsetCm"] = JsonValue::number(HudTabletWristOffsetCm);
