@@ -7,6 +7,7 @@
 #include "VideoSettingsPage.h"
 #include "AudioSettingsPage.h"
 #include "GameFoldersPage.h"
+#include "VRSettingsPage.h"
 #include "LauncherSettings.h"
 #include <surrealwidgets/core/resourcedata.h>
 #include <surrealwidgets/window/window.h>
@@ -50,11 +51,13 @@ LauncherWindow::LauncherWindow() : Widget(nullptr, WidgetType::Window)
 	GraphicsSettings = new VideoSettingsPage(this);
 	AudioSettings = new AudioSettingsPage(this);
 	GameFolders = new GameFoldersPage(this);
+	VRPage = new VRSettingsPage(this);
 
 	Pages->AddTab(PlayGame, "Games");
 	Pages->AddTab(GameFolders, "Folders");
 	Pages->AddTab(GraphicsSettings, "Video Settings");
 	Pages->AddTab(AudioSettings, "Audio Settings");
+	Pages->AddTab(VRPage, "VR");
 
 	Pages->SetCurrentWidget(PlayGame);
 	PlayGame->SetFocus();
@@ -75,6 +78,7 @@ void LauncherWindow::Save()
 	PlayGame->Save();
 	GraphicsSettings->Save();
 	AudioSettings->Save();
+	VRPage->Save(); // after the video page: VR depends on its render device choice
 	GameFolders->Save();
 	LauncherSettings::Get().Save();
 }
