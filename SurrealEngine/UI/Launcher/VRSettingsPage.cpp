@@ -4,70 +4,219 @@
 #include <surrealwidgets/widgets/textlabel/textlabel.h>
 #include <surrealwidgets/widgets/checkboxlabel/checkboxlabel.h>
 #include <surrealwidgets/widgets/lineedit/lineedit.h>
+#include <surrealwidgets/widgets/dropdown/dropdown.h>
 #include <surrealwidgets/widgets/pushbutton/pushbutton.h>
+#include <surrealwidgets/widgets/scrollwidget/scrollwidget.h>
 #include <surrealwidgets/widgets/layout/vboxlayout.h>
 #include <surrealwidgets/widgets/layout/hboxlayout.h>
 #include <algorithm>
+#include <cmath>
+
+namespace
+{
+	const char* const ButtonDisplayNames[VRSubsystem::ButtonCount] =
+	{
+		"Trigger", "Grip", "A / X", "B / Y", "Thumbstick click", "Menu", "Trackpad"
+	};
+
+	// The commands offered for each button. "Unbound" must stay first: it is also what a stored command
+	// not in this list shows as.
+	struct ButtonCommandOption { const char* Label; const char* Value; };
+	const ButtonCommandOption ButtonCommandOptions[] =
+	{
+		{ "Unbound", "" },
+		{ "Fire", "Fire" },
+		{ "Alt fire", "AltFire" },
+		{ "Use / activate item", "ActivateItem" },
+		{ "Next weapon", "NextWeapon" },
+		{ "Previous weapon", "PrevWeapon" },
+		{ "Jump", "Jump" },
+		{ "Crouch", "Duck" },
+		{ "Open menu", "OpenMenu" },
+		{ "Open weapon wheel", "OpenWeaponWheel" },
+		{ "Open item wheel", "OpenItemWheel" },
+		{ "Recalibrate height", "RecalibrateHeight" },
+	};
+	const int ButtonCommandOptionCount = (int)(sizeof(ButtonCommandOptions) / sizeof(ButtonCommandOptions[0]));
+
+	int ButtonCommandIndex(const std::string& command)
+	{
+		for (int i = 0; i < ButtonCommandOptionCount; i++)
+		{
+			if (command == ButtonCommandOptions[i].Value)
+				return i;
+		}
+		return 0;
+	}
+}
 
 VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 {
-	SessionLabel = new TextLabel(this);
-	EnableVR = new CheckboxLabel(this);
-	RenderScaleLabel = new TextLabel(this);
-	RenderScale = new LineEdit(this);
-	ResetButton = new PushButton(this);
+	ScrollArea = new ScrollWidget(this);
+	Container = ScrollArea->GetContainer();
+	auto layout = new VBoxLayout();
 
-	SessionLabel->SetText("Session:");
-	if (VRSettings::Available())
+	AddHeading(layout, "Session:");
+	EnableVR = AddCheckbox(layout, VRSettings::Available() ?
+		"Enable VR (experimental, requires Vulkan and a running OpenXR runtime)" :
+		"Enable VR (not available - this build was compiled without OpenXR support)");
+	EnableVR->SetDisabled(!VRSettings::Available());
+	RenderScale = AddNumberRow(layout, "Render scale (% of the headset's recommended resolution):");
+
+	AddHeading(layout, "Locomotion:");
+	MovementReference = AddDropdownRow(layout, "Thumbstick forward follows:", { "Controller", "Head" });
+	MovementHand = AddDropdownRow(layout, "Movement stick hand (the other stick turns, jumps and crouches):", { "Left", "Right" });
+	MovementDirectionHand = AddDropdownRow(layout, "Controller that points the way:", { "Left", "Right" });
+	Deadzone = AddNumberRow(layout, "Stick deadzone (%):");
+	RoomScaleMovement = AddCheckbox(layout, "Move the player along when walking around the room");
+	TurnMode = AddDropdownRow(layout, "Turning:", { "Snap", "Smooth", "Off (mouse only)" });
+	SnapTurnDegrees = AddNumberRow(layout, "Snap turn angle (degrees):");
+	SmoothTurnSpeed = AddNumberRow(layout, "Smooth turn speed (degrees per second):");
+
+	AddHeading(layout, "Controller buttons (left hand, right hand):");
+	for (int button = 0; button < VRSubsystem::ButtonCount; button++)
 	{
-		EnableVR->SetText("Enable VR (experimental, requires Vulkan and a running OpenXR runtime)");
+		auto row = new HBoxLayout();
+		auto label = new TextLabel(Container);
+		label->SetText(ButtonDisplayNames[button]);
+		label->SetFixedWidth(120.0);
+		row->AddWidget(label);
+		for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
+		{
+			Dropdown* dropdown = new Dropdown(Container);
+			for (int i = 0; i < ButtonCommandOptionCount; i++)
+				dropdown->AddItem(ButtonCommandOptions[i].Label);
+			dropdown->SetMaxDisplayItems(ButtonCommandOptionCount);
+			dropdown->SetFixedWidth(170.0);
+			ButtonCommand[hand][button] = dropdown;
+			row->AddWidget(dropdown);
+		}
+		row->AddStretch();
+		layout->AddLayout(row);
 	}
-	else
-	{
-		EnableVR->SetText("Enable VR (not available - this build was compiled without OpenXR support)");
-		EnableVR->SetDisabled(true);
-	}
-	RenderScaleLabel->SetText("Render scale (% of the headset's recommended resolution):");
-	RenderScale->SetIntrinsicSize(3);
+
+	ResetButton = new PushButton(Container);
 	ResetButton->SetText("Reset to defaults");
 	ResetButton->OnClick = [this]() { OnResetButtonClicked(); };
+	auto resetRow = new HBoxLayout();
+	resetRow->AddWidget(ResetButton);
+	resetRow->AddStretch();
+	layout->AddLayout(resetRow);
+	layout->AddStretch();
+	Container->SetLayout(layout);
 
-	const auto& settings = LauncherSettings::Get();
-	EnableVR->SetChecked(settings.VR.Enabled);
-	RenderScale->SetTextInt(settings.VR.RenderScale);
+	Load(LauncherSettings::Get().VR);
+}
 
-	auto renderScaleLayout = new HBoxLayout();
-	renderScaleLayout->AddWidget(RenderScaleLabel);
-	renderScaleLayout->AddWidget(RenderScale);
-	renderScaleLayout->AddStretch();
+TextLabel* VRSettingsPage::AddHeading(VBoxLayout* layout, const std::string& text)
+{
+	auto label = new TextLabel(Container);
+	label->SetText(text);
+	layout->AddWidget(label);
+	return label;
+}
 
-	auto resetButtonLayout = new HBoxLayout();
-	resetButtonLayout->AddWidget(ResetButton);
-	resetButtonLayout->AddStretch();
+LineEdit* VRSettingsPage::AddNumberRow(VBoxLayout* layout, const std::string& text)
+{
+	auto label = new TextLabel(Container);
+	label->SetText(text);
+	auto edit = new LineEdit(Container);
+	edit->SetIntrinsicSize(3);
+	auto row = new HBoxLayout();
+	row->AddWidget(label);
+	row->AddWidget(edit);
+	row->AddStretch();
+	layout->AddLayout(row);
+	return edit;
+}
 
-	auto mainLayout = new VBoxLayout();
-	mainLayout->AddWidget(SessionLabel);
-	mainLayout->AddWidget(EnableVR);
-	mainLayout->AddLayout(renderScaleLayout);
-	mainLayout->AddStretch();
-	mainLayout->AddLayout(resetButtonLayout);
-	SetLayout(mainLayout);
+Dropdown* VRSettingsPage::AddDropdownRow(VBoxLayout* layout, const std::string& text, std::initializer_list<const char*> items)
+{
+	auto label = new TextLabel(Container);
+	label->SetText(text);
+	auto dropdown = new Dropdown(Container);
+	for (const char* item : items)
+		dropdown->AddItem(item);
+	dropdown->SetMaxDisplayItems((int)items.size());
+	dropdown->SetFixedWidth(170.0);
+	auto row = new HBoxLayout();
+	row->AddWidget(label);
+	row->AddWidget(dropdown);
+	row->AddStretch();
+	layout->AddLayout(row);
+	return dropdown;
+}
+
+CheckboxLabel* VRSettingsPage::AddCheckbox(VBoxLayout* layout, const std::string& text)
+{
+	auto checkbox = new CheckboxLabel(Container);
+	checkbox->SetText(text);
+	layout->AddWidget(checkbox);
+	return checkbox;
+}
+
+void VRSettingsPage::OnGeometryChanged()
+{
+	ScrollArea->SetFrameGeometry(Rect::xywh(0.0, 0.0, GetWidth(), GetHeight()));
+}
+
+void VRSettingsPage::Load(const VRSettings& settings)
+{
+	EnableVR->SetChecked(settings.Enabled);
+	RenderScale->SetTextInt(settings.RenderScale);
+
+	MovementReference->SetSelectedItem((int)settings.MovementReference);
+	MovementHand->SetSelectedItem((int)settings.MovementHand);
+	MovementDirectionHand->SetSelectedItem((int)settings.MovementDirectionHand);
+	Deadzone->SetTextInt((int)std::lround(settings.StickDeadzone * 100.0f));
+	RoomScaleMovement->SetChecked(settings.RoomScaleMovement);
+	TurnMode->SetSelectedItem((int)settings.TurnMode);
+	SnapTurnDegrees->SetTextInt(settings.SnapTurnDegrees);
+	SmoothTurnSpeed->SetTextInt(settings.SmoothTurnDegreesPerSecond);
+
+	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
+	{
+		for (int button = 0; button < VRSubsystem::ButtonCount; button++)
+			ButtonCommand[hand][button]->SetSelectedItem(ButtonCommandIndex(settings.ButtonCommands[hand][button]));
+	}
 }
 
 void VRSettingsPage::Save()
 {
 	auto& settings = LauncherSettings::Get();
+	VRSettings& vr = settings.VR;
 
 	// VR needs the Vulkan device, which the video page owns; it saves first (LauncherWindow::Save).
-	settings.VR.Enabled = EnableVR->GetChecked() && settings.RenderDevice.Type == RenderDeviceType::Vulkan;
+	vr.Enabled = EnableVR->GetChecked() && settings.RenderDevice.Type == RenderDeviceType::Vulkan;
 
 	int renderScale = RenderScale->GetTextInt();
 	if (renderScale > 0)
-		settings.VR.RenderScale = std::clamp(renderScale, 10, 200);
+		vr.RenderScale = std::clamp(renderScale, 10, 200);
+
+	vr.MovementReference = (VRMovementReference)std::max(MovementReference->GetSelectedItem(), 0);
+	vr.MovementHand = (VRHand)std::max(MovementHand->GetSelectedItem(), 0);
+	vr.MovementDirectionHand = (VRHand)std::max(MovementDirectionHand->GetSelectedItem(), 0);
+	vr.StickDeadzone = std::clamp(Deadzone->GetTextInt(), 0, 95) / 100.0f;
+	vr.RoomScaleMovement = RoomScaleMovement->GetChecked();
+	vr.TurnMode = (VRTurnMode)std::max(TurnMode->GetSelectedItem(), 0);
+	if (SnapTurnDegrees->GetTextInt() > 0)
+		vr.SnapTurnDegrees = std::clamp(SnapTurnDegrees->GetTextInt(), 1, 180);
+	if (SmoothTurnSpeed->GetTextInt() > 0)
+		vr.SmoothTurnDegreesPerSecond = std::clamp(SmoothTurnSpeed->GetTextInt(), 1, 720);
+
+	// A command the list does not offer (hand-edited Settings.json) shows and saves as unbound
+	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
+	{
+		for (int button = 0; button < VRSubsystem::ButtonCount; button++)
+		{
+			int index = ButtonCommand[hand][button]->GetSelectedItem();
+			if (index >= 0 && index < ButtonCommandOptionCount)
+				vr.ButtonCommands[hand][button] = ButtonCommandOptions[index].Value;
+		}
+	}
 }
 
 void VRSettingsPage::OnResetButtonClicked()
 {
-	EnableVR->SetChecked(false);
-	RenderScale->SetTextInt(100);
+	Load(VRSettings());
 }

@@ -1,6 +1,67 @@
 #include "Precomp.h"
 #include "VRSettings.h"
+#include <algorithm>
 #include <cstdlib>
+
+const char* const VRSettings::ButtonNames[VRSubsystem::ButtonCount] =
+	{ "Trigger", "Grip", "A", "B", "ThumbstickClick", "Menu", "Trackpad" };
+
+namespace
+{
+	const char* const HandNames[VRSubsystem::HandCount] = { "Left", "Right" };
+
+	bool Has(const JsonValue& obj, const char* key)
+	{
+		return obj.properties().find(key) != obj.properties().end();
+	}
+
+	// Enums are stored by name. An unknown or missing name keeps the default.
+	template<typename T, size_t N>
+	void LoadEnum(const JsonValue& vr, const char* key, T& value, const char* const (&names)[N])
+	{
+		const std::string& name = vr[key].to_string();
+		for (size_t i = 0; i < N; i++)
+		{
+			if (name == names[i])
+				value = (T)i;
+		}
+	}
+
+	template<typename T, size_t N>
+	JsonValue SaveEnum(T value, const char* const (&names)[N])
+	{
+		return JsonValue::string(names[std::min((size_t)value, N - 1)]);
+	}
+
+	// A missing key reads as 0, which for these would silently disable the feature.
+	void LoadPositive(const JsonValue& vr, const char* key, int& value)
+	{
+		int v = vr[key].to_int();
+		if (v > 0)
+			value = v;
+	}
+
+	// Where 0 is a meaningful value, only a present key overrides the default.
+	void LoadInt(const JsonValue& vr, const char* key, int& value)
+	{
+		if (Has(vr, key))
+			value = vr[key].to_int();
+	}
+
+	void LoadBool(const JsonValue& vr, const char* key, bool& value)
+	{
+		if (Has(vr, key))
+			value = vr[key].to_boolean();
+	}
+
+	const char* const MovementReferenceNames[] = { "Controller", "Head" };
+	const char* const TurnModeNames[] = { "Snap", "Smooth", "Off" };
+
+	std::string ButtonKey(int hand, int button)
+	{
+		return std::string(HandNames[hand]) + "." + VRSettings::ButtonNames[button];
+	}
+}
 
 bool VRSettings::Available()
 {
@@ -28,10 +89,38 @@ void VRSettings::Load(const JsonValue& vr)
 	Loaded = vr;
 
 	Enabled = vr["Enabled"].to_boolean();
-	// A missing key reads as 0, which would mean a zero-sized eye swapchain.
-	int renderScale = vr["RenderScale"].to_int();
-	if (renderScale > 0)
-		RenderScale = renderScale;
+	LoadPositive(vr, "RenderScale", RenderScale);
+
+	LoadEnum(vr, "MovementReference", MovementReference, MovementReferenceNames);
+	LoadEnum(vr, "MovementHand", MovementHand, HandNames);
+	// Follows the stick hand for files written before this key existed
+	MovementDirectionHand = MovementHand;
+	LoadEnum(vr, "MovementDirectionHand", MovementDirectionHand, HandNames);
+	LoadEnum(vr, "TurnMode", TurnMode, TurnModeNames);
+	LoadPositive(vr, "SnapTurnDegrees", SnapTurnDegrees);
+	LoadPositive(vr, "SmoothTurnDegreesPerSecond", SmoothTurnDegreesPerSecond);
+	if (Has(vr, "StickDeadzone"))
+	{
+		float deadzone = vr["StickDeadzone"].to_float();
+		if (deadzone >= 0.0f && deadzone < 1.0f)
+			StickDeadzone = deadzone;
+	}
+	LoadBool(vr, "RoomScaleMovement", RoomScaleMovement);
+
+	// An empty string is a deliberately unbound button, so any present key is taken verbatim.
+	if (Has(vr, "ButtonCommands"))
+	{
+		const JsonValue& buttons = vr["ButtonCommands"];
+		for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
+		{
+			for (int button = 0; button < VRSubsystem::ButtonCount; button++)
+			{
+				std::string key = ButtonKey(hand, button);
+				if (Has(buttons, key.c_str()))
+					ButtonCommands[hand][button] = buttons[key].to_string();
+			}
+		}
+	}
 }
 
 JsonValue VRSettings::Save() const
@@ -39,5 +128,22 @@ JsonValue VRSettings::Save() const
 	JsonValue vr = Loaded;
 	vr["Enabled"] = JsonValue::boolean(Enabled);
 	vr["RenderScale"] = JsonValue::number(RenderScale);
+
+	vr["MovementReference"] = SaveEnum(MovementReference, MovementReferenceNames);
+	vr["MovementHand"] = SaveEnum(MovementHand, HandNames);
+	vr["MovementDirectionHand"] = SaveEnum(MovementDirectionHand, HandNames);
+	vr["TurnMode"] = SaveEnum(TurnMode, TurnModeNames);
+	vr["SnapTurnDegrees"] = JsonValue::number(SnapTurnDegrees);
+	vr["SmoothTurnDegreesPerSecond"] = JsonValue::number(SmoothTurnDegreesPerSecond);
+	vr["StickDeadzone"] = JsonValue::number(StickDeadzone);
+	vr["RoomScaleMovement"] = JsonValue::boolean(RoomScaleMovement);
+
+	JsonValue buttons = JsonValue::object();
+	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
+	{
+		for (int button = 0; button < VRSubsystem::ButtonCount; button++)
+			buttons[ButtonKey(hand, button)] = JsonValue::string(ButtonCommands[hand][button]);
+	}
+	vr["ButtonCommands"] = std::move(buttons);
 	return vr;
 }

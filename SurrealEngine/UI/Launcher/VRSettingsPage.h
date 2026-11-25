@@ -1,14 +1,19 @@
 #pragma once
 
 #include <surrealwidgets/core/widget.h>
+#include "VR/VRSubsystem.h"
 
 class TextLabel;
 class CheckboxLabel;
 class LineEdit;
 class PushButton;
+class Dropdown;
+class ScrollWidget;
+class VBoxLayout;
+struct VRSettings;
 
 // The launcher's VR tab. Everything here maps onto LauncherSettings::VR (see VR/VRSettings.h) and takes
-// effect on the next launch.
+// effect on the next launch. The content is taller than the window, so it lives in a scroll area.
 class VRSettingsPage : public Widget
 {
 public:
@@ -16,13 +21,37 @@ public:
 
 	void Save();
 
+protected:
+	void OnGeometryChanged() override;
+
 private:
+	void Load(const VRSettings& settings);
 	void OnResetButtonClicked();
 
-	TextLabel* SessionLabel = nullptr;
+	TextLabel* AddHeading(VBoxLayout* layout, const std::string& text);
+	LineEdit* AddNumberRow(VBoxLayout* layout, const std::string& label);
+	Dropdown* AddDropdownRow(VBoxLayout* layout, const std::string& label, std::initializer_list<const char*> items);
+	CheckboxLabel* AddCheckbox(VBoxLayout* layout, const std::string& label);
+
+	ScrollWidget* ScrollArea = nullptr;
+	Widget* Container = nullptr;
+
+	// Session
 	CheckboxLabel* EnableVR = nullptr;
-	TextLabel* RenderScaleLabel = nullptr;
 	LineEdit* RenderScale = nullptr;
+
+	// Locomotion
+	Dropdown* MovementReference = nullptr;
+	Dropdown* MovementHand = nullptr;
+	Dropdown* MovementDirectionHand = nullptr;
+	LineEdit* Deadzone = nullptr;
+	CheckboxLabel* RoomScaleMovement = nullptr;
+	Dropdown* TurnMode = nullptr;
+	LineEdit* SnapTurnDegrees = nullptr;
+	LineEdit* SmoothTurnSpeed = nullptr;
+
+	// Bindings, [hand][button]. Index into the fixed command list in the .cpp; 0 is "Unbound".
+	Dropdown* ButtonCommand[VRSubsystem::HandCount][VRSubsystem::ButtonCount] = {};
 
 	PushButton* ResetButton = nullptr;
 };

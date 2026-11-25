@@ -2,6 +2,7 @@
 #include "VRModule.h"
 #include "VRSubsystem.h"
 #include "VRRenderer.h"
+#include "VRPlayerInput.h"
 #include "LauncherSettings.h"
 #include "Utils/Logger.h"
 
@@ -26,12 +27,14 @@ void VRModule::Init()
 	}
 
 	subsystem = VRSubsystem::Create(true, settings.VR.RenderScale);
-	renderer = std::make_unique<VRRenderer>(subsystem.get());
+	input = std::make_unique<VRPlayerInput>(subsystem.get());
+	renderer = std::make_unique<VRRenderer>(subsystem.get(), input.get());
 }
 
 void VRModule::Shutdown()
 {
 	renderer.reset();
+	input.reset();
 	subsystem = std::make_unique<NullVRSubsystem>();
 }
 
@@ -42,8 +45,11 @@ bool VRModule::IsActive() const
 
 void VRModule::OnWindowOpened()
 {
-	if (IsActive())
-		LogMessage("VR: session active");
+	if (!IsActive())
+		return;
+	LogMessage("VR: session active");
+	// Not next to LoadKeybindings: the session only becomes active once the render device exists
+	input->ApplyKeybindings();
 }
 
 void VRModule::Tick(float timeElapsed)
@@ -51,6 +57,7 @@ void VRModule::Tick(float timeElapsed)
 	if (!IsActive())
 		return;
 	subsystem->SyncInput();
+	input->Tick(timeElapsed);
 }
 
 bool VRModule::DrawFrame(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog)
