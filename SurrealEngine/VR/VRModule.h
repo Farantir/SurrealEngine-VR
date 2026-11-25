@@ -5,6 +5,7 @@
 
 class VRSubsystem;
 class VRRenderer;
+class VRPlayerInput;
 class RenderSubsystem;
 
 // The single entry point core engine code uses for VR. Engine owns one for its whole lifetime; until
@@ -37,5 +38,6 @@ public:
 
 private:
 	std::unique_ptr<VRSubsystem> subsystem;
+	std::unique_ptr<VRPlayerInput> input;
 	std::unique_ptr<VRRenderer> renderer;
 };

@@ -4,6 +4,7 @@
 
 class RenderSubsystem;
 class VRSubsystem;
+class VRPlayerInput;
 
 // Draws one game frame for a head-mounted display: the 3D scene once per eye, from the tracked head
 // pose, into the render device's eye targets, then the 2D layer (HUD, console, menus) to the desktop
@@ -11,7 +12,7 @@ class VRSubsystem;
 class VRRenderer
 {
 public:
-	explicit VRRenderer(VRSubsystem* vr) : vr(vr) {}
+	VRRenderer(VRSubsystem* vr, const VRPlayerInput* input) : vr(vr), input(input) {}
 
 	// Returns false (having drawn nothing) when no VR frame can be rendered right now; the caller then
 	// draws the normal desktop frame.
@@ -19,4 +20,5 @@ public:
 
 private:
 	VRSubsystem* vr = nullptr;
+	const VRPlayerInput* input = nullptr;
 };

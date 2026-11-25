@@ -1,6 +1,7 @@
 #include "Precomp.h"
 #include "VRRenderer.h"
 #include "VRSubsystem.h"
+#include "VRPlayerInput.h"
 #include "Engine.h"
 #include "Render/RenderSubsystem.h"
 #include "Render/VisibleFrame.h"
@@ -17,7 +18,7 @@ namespace
 	// origin as a plain negated translation without rotating it into the axes, which only agrees with
 	// Coords' own operator* when the axes are identity; folding both into one Coords would place the eye
 	// at -Position, i.e. head movement would come out inverted.
-	VisibleFrame::ViewSetup EyeViewSetup(const VRSubsystem::EyeView& eye, int width, int height)
+	VisibleFrame::ViewSetup EyeViewSetup(const VRSubsystem::EyeView& eye, const vec3& headPosition, int width, int height)
 	{
 		VisibleFrame::ViewSetup view;
 		view.Location = engine->CameraLocation;
@@ -29,7 +30,7 @@ namespace
 		view.HeadCoords.XAxis = eye.Forward;
 		view.HeadCoords.YAxis = eye.Right;
 		view.HeadCoords.ZAxis = eye.Up;
-		view.HeadPosition = eye.Position;
+		view.HeadPosition = headPosition;
 
 		view.WorldToView =
 			Coords::ViewToRenderDev().ToMatrix() *
@@ -77,7 +78,7 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 			render->ResetCanvas(width, height);
 			if (drawWorld)
 			{
-				render->DrawScene(EyeViewSetup(eyes[i], width, height));
+				render->DrawScene(EyeViewSetup(eyes[i], input->RemoveRoomScaleOffset(eyes[i].Position), width, height));
 				render->RenderOverlays();
 				if (engine->LaunchInfo.IsDeusEx())
 					render->PostRenderFlash();

@@ -1,6 +1,28 @@
 #pragma once
 
 #include "Utils/JsonValue.h"
+#include "VRSubsystem.h"
+#include <string>
+
+enum class VRHand
+{
+	Left,
+	Right
+};
+
+// Which real-world direction the movement thumbstick is measured against.
+enum class VRMovementReference
+{
+	Controller, // the direction the movement hand's controller points
+	Head        // the direction the headset faces
+};
+
+enum class VRTurnMode
+{
+	Snap,   // a flick of the turn stick rotates by SnapTurnDegrees
+	Smooth, // holding the turn stick rotates at SmoothTurnDegreesPerSecond
+	Off     // turn with the mouse (or your neck) only
+};
 
 // The "VR" object in Settings.json, edited from the launcher's VR tab. LauncherSettings owns one of
 // these and hands it its JSON object; the keys are unchanged from the original VR fork, so existing
@@ -12,11 +34,37 @@ struct VRSettings
 	// Percentage of the OpenXR runtime's recommended per-eye resolution to render at.
 	int RenderScale = 100;
 
+	// Locomotion. The movement stick is on MovementHand, the turn stick (X turns, Y jumps/crouches) on
+	// the other one. MovementDirectionHand is the controller that points the way in Controller mode.
+	VRMovementReference MovementReference = VRMovementReference::Controller;
+	VRHand MovementHand = VRHand::Left;
+	VRHand MovementDirectionHand = VRHand::Left;
+	VRTurnMode TurnMode = VRTurnMode::Snap;
+	int SnapTurnDegrees = 45;
+	int SmoothTurnDegreesPerSecond = 90;
+	// [0, 1). Not every runtime applies its own, and a resting stick would otherwise creep.
+	float StickDeadzone = 0.15f;
+	// Move the pawn so it stays under the headset when the player physically walks.
+	bool RoomScaleMovement = true;
+
+	// What each controller button runs, [hand][button] in VRSubsystem::Button order. Any console command
+	// or ini alias works, like a key binding; empty is unbound. "OpenMenu", "RecalibrateHeight",
+	// "OpenWeaponWheel" and "OpenItemWheel" are handled natively by VRPlayerInput.
+	std::string ButtonCommands[VRSubsystem::HandCount][VRSubsystem::ButtonCount] =
+	{
+		// Trigger, Grip, A, B, ThumbstickClick, Menu, Trackpad
+		{ "ActivateItem", "", "OpenItemWheel", "", "NextWeapon", "", "" },
+		{ "Fire", "", "OpenWeaponWheel", "OpenMenu", "NextWeapon", "", "AltFire" },
+	};
+	static const char* const ButtonNames[VRSubsystem::ButtonCount];
+
 	// Whether this build was compiled with OpenXR at all.
 	static bool Available();
 
 	// Enabled, unless the SE_VR environment variable overrides it (1 = on, 0 = off) for this run only.
 	bool IsEnabled() const;
+
+	static int HandIndex(VRHand hand) { return hand == VRHand::Left ? VRSubsystem::HandLeft : VRSubsystem::HandRight; }
 
 	void Load(const JsonValue& vr);
 	JsonValue Save() const;
