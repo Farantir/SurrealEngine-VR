@@ -54,6 +54,7 @@ private:
 	void UpdateMovement(bool allowStick);
 	void UpdateTurning(float timeElapsed);
 	void UpdateAim();
+	void UpdateFireHaptics();
 	void UpdateJumpCrouch();
 	void ReleaseStickAction();
 	void UpdateRoomScale();
@@ -68,6 +69,10 @@ private:
 	// The body yaw captured by UpdateAim this frame, for OverrideViewAfterCalcView to restore
 	Rotator AimAnchor = Rotator(0, 0, 0);
 	bool AimAnchorValid = false;
+
+	// A shot is a FlashCount change on the same weapon; compared by identity only, never dereferenced
+	const void* LastFlashWeapon = nullptr;
+	int LastFlashCount = -1;
 
 	vec2 AppliedHeadXY = vec2(0.0f);
 	bool HasHeadReference = false;
