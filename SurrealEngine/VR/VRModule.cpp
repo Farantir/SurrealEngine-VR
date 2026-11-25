@@ -1,0 +1,51 @@
+#include "Precomp.h"
+#include "VRModule.h"
+#include "VRSubsystem.h"
+#include "LauncherSettings.h"
+#include "Utils/Logger.h"
+
+VRModule::VRModule() : subsystem(std::make_unique<NullVRSubsystem>())
+{
+}
+
+VRModule::~VRModule()
+{
+}
+
+void VRModule::Init()
+{
+	const LauncherSettings& settings = LauncherSettings::Get();
+	if (!settings.VR.IsEnabled())
+		return;
+
+	if (settings.RenderDevice.Type != RenderDeviceType::Vulkan)
+	{
+		LogMessage("VR: requires the Vulkan render device - continuing without VR");
+		return;
+	}
+
+	subsystem = VRSubsystem::Create(true, settings.VR.RenderScale);
+}
+
+void VRModule::Shutdown()
+{
+	subsystem = std::make_unique<NullVRSubsystem>();
+}
+
+bool VRModule::IsActive() const
+{
+	return subsystem->IsActive();
+}
+
+void VRModule::OnWindowOpened()
+{
+	if (IsActive())
+		LogMessage("VR: session active");
+}
+
+void VRModule::Tick(float timeElapsed)
+{
+	if (!IsActive())
+		return;
+	subsystem->SyncInput();
+}

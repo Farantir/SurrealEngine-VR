@@ -49,6 +49,7 @@ class Rotator;
 class ExpressionValue;
 class UnrealURL;
 class VideoPlayer;
+class VRModule;
 class UnrealMipmap;
 class UFloatProperty;
 class UConversationMissionList;
@@ -181,6 +182,7 @@ public:
 	std::unique_ptr<PackageManager> packages;
 	std::unique_ptr<GameWindow> window;
 	std::unique_ptr<RenderSubsystem> render;
+	std::unique_ptr<VRModule> vr; // After window/render so it is destroyed first
 
 	int MouseMoveX = 0;
 	int MouseMoveY = 0;

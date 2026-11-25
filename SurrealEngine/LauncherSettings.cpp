@@ -94,6 +94,8 @@ LauncherSettings::LauncherSettings()
 			Games.SearchList.push_back(jsonItem.to_string());
 		}
 		Games.LastSelected = settings["Games"]["LastSelected"].to_int();
+
+		VR.Load(settings["VR"]);
 	}
 	catch (...)
 	{
@@ -176,6 +178,7 @@ void LauncherSettings::Save()
 	settings["RenderDevice"] = std::move(rendev);
 	settings["AudioDevice"] = std::move(audiodev);
 	settings["Games"] = std::move(games);
+	settings["VR"] = VR.Save();
 
 	const std::string filename = GetSettingsFilename();
 	Directory::create(fs::path(filename).parent_path().string());
