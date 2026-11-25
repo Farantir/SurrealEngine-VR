@@ -12,6 +12,7 @@
 class UTexture;
 class UActor;
 class Widget;
+class VRSubsystem;
 enum class RenderAPI;
 
 struct SceneNode
@@ -107,7 +108,7 @@ enum class StencilPolygonType
 class RenderDevice
 {
 public:
-	static std::unique_ptr<RenderDevice> Create(Widget* viewport, RenderAPI renderAPI);
+	static std::unique_ptr<RenderDevice> Create(Widget* viewport, RenderAPI renderAPI, VRSubsystem* vr = nullptr);
 
 	RenderDevice();
 	virtual ~RenderDevice() = default;

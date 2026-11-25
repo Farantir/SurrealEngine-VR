@@ -16,11 +16,12 @@
 #include "Math/mat.h"
 
 class CachedTexture;
+class VRSubsystem;
 
 class VulkanRenderDevice : public RenderDevice
 {
 public:
-	VulkanRenderDevice(Widget* viewport);
+	VulkanRenderDevice(Widget* viewport, VRSubsystem* vr = nullptr);
 	~VulkanRenderDevice();
 
 	void Flush(bool AllowPrecache) override;
@@ -140,6 +141,8 @@ private:
 	float RFY2 = 0.0f;
 
 	bool IsLocked = false;
+
+	VRSubsystem* VRSys = nullptr; // Participates in instance/device creation; see VulkanRenderDeviceVR.cpp
 
 	void SetPipeline(PipelineState* pipeline);
 	ivec4 GetTextureIndexes(uint32_t PolyFlags, CachedTexture* tex, bool clamp = false);
