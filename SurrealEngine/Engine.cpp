@@ -59,6 +59,7 @@
 #include "VM/ScriptCall.h"
 #include "Video/VideoPlayer.h"
 #include "Utils/Convert.h"
+#include "VR/VRModule.h"
 #include <chrono>
 #include <set>
 
@@ -68,6 +69,7 @@ Engine::Engine(GameLaunchInfo launchinfo) : LaunchInfo(launchinfo)
 {
 	engine = this;
 
+	vr = std::make_unique<VRModule>();
 	packages = std::make_unique<PackageManager>(LaunchInfo);
 
 	std::srand((unsigned int)std::time(nullptr));
@@ -124,7 +126,9 @@ void Engine::Run()
 	LogMessage("Loaded key bindings");
 	LogGamePackageSHA1Sums();
 
+	vr->Init();
 	OpenWindow();
+	vr->OnWindowOpened();
 
 	audiodev->InitDevice();
 	render = std::make_unique<RenderSubsystem>(window->GetRenderDevice());
@@ -1574,6 +1578,8 @@ void Engine::UpdateInput(float timeElapsed)
 			viewport->Actor()->SetFloat(it.first, it.second.Value);
 		}
 	}
+
+	vr->Tick(timeElapsed);
 }
 
 void Engine::OpenWindow()
@@ -1599,6 +1605,7 @@ void Engine::OpenWindow()
 
 void Engine::CloseWindow()
 {
+	vr->Shutdown();
 	window.reset();
 }
 

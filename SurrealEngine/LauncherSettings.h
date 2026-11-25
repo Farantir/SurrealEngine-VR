@@ -1,5 +1,7 @@
 #pragma once
 
+#include "VR/VRSettings.h"
+
 enum class RenderDeviceType
 {
 	Vulkan,
@@ -82,6 +84,8 @@ public:
 		Array<std::string> SearchList;
 		int LastSelected = -1;
 	} Games;
+
+	VRSettings VR;
 
 private:
 	LauncherSettings();

@@ -1,0 +1,33 @@
+#pragma once
+
+#include <memory>
+
+class VRSubsystem;
+
+// The single entry point core engine code uses for VR. Engine owns one for its whole lifetime; until
+// Init() succeeds (and whenever VR is disabled, built out or unreachable) every hook is a cheap no-op.
+// Core files include only this header.
+class VRModule
+{
+public:
+	VRModule();
+	~VRModule();
+
+	// Creates the VR runtime connection if the settings ask for VR. Must run before the game window
+	// (and with it the render device) is created, because Vulkan instance/device creation depends on it.
+	void Init();
+
+	// Tears the runtime session down. Must run while the render device still exists.
+	void Shutdown();
+
+	// The subsystem the render device participates with. Never null.
+	VRSubsystem* Subsystem() const { return subsystem.get(); }
+	bool IsActive() const;
+
+	// Engine hooks
+	void OnWindowOpened();
+	void Tick(float timeElapsed);
+
+private:
+	std::unique_ptr<VRSubsystem> subsystem;
+};

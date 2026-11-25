@@ -922,6 +922,9 @@ set(SURREALCOMMON_WIN32_SOURCES
 	SurrealEngine/RenderDevice/D3D11/D3D11CachedTexture.h
 )
 
+include(SurrealEngine/VR/VR.cmake)
+set(SURREALCOMMON_SOURCES ${SURREALCOMMON_SOURCES} ${SURREAL_VR_SOURCES})
+
 set(THIRDPARTY_SOURCES
 	Thirdparty/dr_wav.h
 	Thirdparty/minimp3_ex.h
@@ -1175,6 +1178,7 @@ set_target_properties(SurrealVideo PROPERTIES C_STANDARD 17)
 add_library(SurrealCommon STATIC ${SURREALCOMMON_SOURCES} ${THIRDPARTY_SOURCES})
 set_target_properties(SurrealCommon PROPERTIES CXX_STANDARD 20)
 target_precompile_headers(SurrealCommon PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/SurrealEngine/Precomp.h>)
+surreal_vr_configure(SurrealCommon)
 
 add_executable(SurrealEngine WIN32 MACOSX_BUNDLE ${SURREALENGINE_SOURCES})
 target_link_libraries(SurrealEngine SurrealCommon ${SURREALCOMMON_LIBS})
