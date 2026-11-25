@@ -124,6 +124,9 @@ void VRPlayerInput::Tick(float timeElapsed)
 	else
 		UpdateJumpCrouch();
 
+	// Watches the weapon rather than the trigger, so held-trigger auto fire buzzes too
+	UpdateFireHaptics();
+
 	// Keeps running behind the menu, or the body would be yanked to the head once the menu closes.
 	UpdateRoomScale();
 }
@@ -327,6 +330,24 @@ void VRPlayerInput::UpdateAim()
 
 	// PlayerWalking's stair-look block would otherwise drag the aim pitch back towards level
 	player->bLook() = 1;
+}
+
+void VRPlayerInput::UpdateFireHaptics()
+{
+	UWeapon* weapon = LocalPlayer()->Weapon();
+	if (!weapon)
+	{
+		// A re-drawn weapon's carried-over count is not a fresh shot
+		LastFlashWeapon = nullptr;
+		LastFlashCount = -1;
+		return;
+	}
+
+	int flash = weapon->FlashCount();
+	if (weapon == LastFlashWeapon && flash != LastFlashCount)
+		vr->Haptic(WeaponHandIndex(), 0.5f);
+	LastFlashWeapon = weapon;
+	LastFlashCount = flash;
 }
 
 void VRPlayerInput::OverrideViewAfterCalcView()
