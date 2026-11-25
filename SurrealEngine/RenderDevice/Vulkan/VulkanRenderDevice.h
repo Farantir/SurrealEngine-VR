@@ -96,6 +96,7 @@ public:
 private:
 	void ClearTextureCache();
 	void BlitSceneToPostprocess();
+	void SetSceneScissor(VulkanCommandBuffer* cmdbuffer);
 
 	struct VertexReserveInfo
 	{
