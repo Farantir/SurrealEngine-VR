@@ -55,6 +55,9 @@ public:
 
 	bool IsTextureArrayFull() const { return Textures.NextBindlessIndex + 4 > MaxBindlessTextures; }
 	int GetTextureArrayIndex(uint32_t PolyFlags, CachedTexture* tex, bool clamp = false);
+	// Bindless index for an image view not owned by a CachedTexture, such as a render target.
+	// Cached per view until ClearCache; a caller that destroys the view must clear the cache first.
+	int GetViewArrayIndex(VulkanImageView* view, VulkanSampler* sampler);
 
 	VulkanDescriptorSet* GetBindlessSet() { return Textures.BindlessSet.get(); }
 	VulkanDescriptorSet* GetPresentSet() { return Present.Set.get(); }
@@ -87,6 +90,7 @@ private:
 		std::unique_ptr<VulkanDescriptorSet> BindlessSet;
 		WriteDescriptors WriteBindless;
 		int NextBindlessIndex = 0;
+		std::unordered_map<VulkanImageView*, int> ViewIndexes;
 
 	} Textures;
 
