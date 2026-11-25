@@ -139,6 +139,10 @@ void VRSettings::Load(const JsonValue& vr)
 	LoadInt(vr, "HudTabletForearmOffsetCm", HudTabletForearmOffsetCm);
 	LoadInt(vr, "HudTabletWristOffsetCm", HudTabletWristOffsetCm);
 
+	LoadBool(vr, "Crosshair", Crosshair);
+	LoadPositive(vr, "CrosshairSizePercent", CrosshairSizePercent);
+	LoadBool(vr, "AimLaser", AimLaser);
+
 	// An empty string is a deliberately unbound button, so any present key is taken verbatim.
 	if (Has(vr, "ButtonCommands"))
 	{
@@ -200,6 +204,10 @@ JsonValue VRSettings::Save() const
 	vr["HudTabletWidthCm"] = JsonValue::number(HudTabletWidthCm);
 	vr["HudTabletForearmOffsetCm"] = JsonValue::number(HudTabletForearmOffsetCm);
 	vr["HudTabletWristOffsetCm"] = JsonValue::number(HudTabletWristOffsetCm);
+
+	vr["Crosshair"] = JsonValue::boolean(Crosshair);
+	vr["CrosshairSizePercent"] = JsonValue::number(CrosshairSizePercent);
+	vr["AimLaser"] = JsonValue::boolean(AimLaser);
 
 	JsonValue buttons = JsonValue::object();
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)

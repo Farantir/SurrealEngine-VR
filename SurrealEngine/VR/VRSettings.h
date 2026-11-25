@@ -98,6 +98,11 @@ struct VRSettings
 	int HudTabletForearmOffsetCm = 18;
 	int HudTabletWristOffsetCm = 4;
 
+	// Aim indicator along the weapon hand's shot: a crosshair where it lands and/or a translucent laser.
+	bool Crosshair = false;
+	int CrosshairSizePercent = 100;
+	bool AimLaser = false;
+
 	// What each controller button runs, [hand][button] in VRSubsystem::Button order. Any console command
 	// or ini alias works, like a key binding; empty is unbound. "OpenMenu", "RecalibrateHeight",
 	// "OpenWeaponWheel" and "OpenItemWheel" are handled natively by VRPlayerInput.

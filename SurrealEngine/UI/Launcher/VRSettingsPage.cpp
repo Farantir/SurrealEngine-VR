@@ -95,6 +95,11 @@ VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 	TabletForearmOffset = AddNumberRow(layout, "Distance back along the forearm (cm):");
 	TabletWristOffset = AddNumberRow(layout, "Height above the wrist (cm):");
 
+	AddHeading(layout, "Aim indicator:");
+	Crosshair = AddCheckbox(layout, "Show a crosshair where the weapon will hit");
+	CrosshairSize = AddNumberRow(layout, "Crosshair size (%):");
+	AimLaser = AddCheckbox(layout, "Show an aiming laser from the weapon");
+
 	AddHeading(layout, "Controller buttons (left hand, right hand):");
 	for (int button = 0; button < VRSubsystem::ButtonCount; button++)
 	{
@@ -238,6 +243,10 @@ void VRSettingsPage::Load(const VRSettings& settings)
 	TabletForearmOffset->SetTextInt(settings.HudTabletForearmOffsetCm);
 	TabletWristOffset->SetTextInt(settings.HudTabletWristOffsetCm);
 
+	Crosshair->SetChecked(settings.Crosshair);
+	CrosshairSize->SetTextInt(settings.CrosshairSizePercent);
+	AimLaser->SetChecked(settings.AimLaser);
+
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
 	{
 		for (int button = 0; button < VRSubsystem::ButtonCount; button++)
@@ -304,6 +313,11 @@ void VRSettingsPage::Save()
 		vr.HudTabletWidthCm = std::clamp(TabletWidth->GetTextInt(), 5, 100);
 	vr.HudTabletForearmOffsetCm = std::clamp(TabletForearmOffset->GetTextInt(), -100, 100);
 	vr.HudTabletWristOffsetCm = std::clamp(TabletWristOffset->GetTextInt(), -100, 100);
+
+	vr.Crosshair = Crosshair->GetChecked();
+	if (CrosshairSize->GetTextInt() > 0)
+		vr.CrosshairSizePercent = std::clamp(CrosshairSize->GetTextInt(), 1, 1000);
+	vr.AimLaser = AimLaser->GetChecked();
 
 	// A command the list does not offer (hand-edited Settings.json) shows and saves as unbound
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)

@@ -148,6 +148,7 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 				DrawingEye = true;
 				render->DrawScene(EyeViewSetup(eyes[i], input->RemoveRoomScaleOffset(eyes[i].Position), width, height));
 				DrawHandMarkers(render);
+				aimIndicator.Draw(render);
 				wheelRenderer.Draw(render);
 				DrawActiveItem(render);
 				render->RenderOverlays();

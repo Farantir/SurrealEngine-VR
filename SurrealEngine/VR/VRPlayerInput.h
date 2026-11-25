@@ -50,6 +50,20 @@ public:
 	// Whether the console/menu has taken the whole screen.
 	static bool IsMenuOpen();
 
+	// The weapon hand's shot this frame, traced once by UpdateAim for the aim indicator. Only valid on
+	// frames the hand aims (a weapon, a tracked pose, no menu or wheel).
+	struct AimRay
+	{
+		vec3 Origin = vec3(0.0f);
+		vec3 Direction = vec3(1.0f, 0.0f, 0.0f);
+		float Length = 0.0f;
+		bool Valid = false;
+		bool Hit = false;
+	};
+	const AimRay& GetAimRay() const { return CurrentAimRay; }
+
+	static constexpr float AimTraceRangeUU = 10000.0f;
+
 private:
 	void UpdateButtons();
 	void UpdateMovement(bool allowStick);
@@ -71,6 +85,7 @@ private:
 	// The body yaw captured by UpdateAim this frame, for OverrideViewAfterCalcView to restore
 	Rotator AimAnchor = Rotator(0, 0, 0);
 	bool AimAnchorValid = false;
+	AimRay CurrentAimRay;
 
 	// A shot is a FlashCount change on the same weapon; compared by identity only, never dereferenced
 	const void* LastFlashWeapon = nullptr;

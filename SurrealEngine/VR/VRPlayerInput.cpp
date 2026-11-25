@@ -98,6 +98,7 @@ void VRPlayerInput::Tick(float timeElapsed)
 {
 	// Cleared first, so the view is only ever restored on a frame UpdateAim redirected aim
 	AimAnchorValid = false;
+	CurrentAimRay.Valid = false;
 
 	UpdateHeightCalibration();
 
@@ -343,6 +344,17 @@ void VRPlayerInput::UpdateAim()
 			dot(fireOffsetWorld, aimCoords.XAxis),
 			dot(fireOffsetWorld, aimCoords.YAxis),
 			dot(fireOffsetWorld, aimCoords.ZAxis));
+
+		// Through the native body of the script Trace that Pawn.TraceShot calls, so the indicator follows
+		// the shot's own trace. Once per frame, not per eye.
+		vec3 rayEnd = hand.Position + worldForward * AimTraceRangeUU;
+		vec3 hitLocation, hitNormal;
+		UObject* hitActor = player->Trace(hitLocation, hitNormal, rayEnd, hand.Position, true, vec3(0.0f));
+		CurrentAimRay.Origin = hand.Position;
+		CurrentAimRay.Direction = worldForward;
+		CurrentAimRay.Valid = true;
+		CurrentAimRay.Hit = hitActor != nullptr;
+		CurrentAimRay.Length = CurrentAimRay.Hit ? length(hitLocation - hand.Position) : AimTraceRangeUU;
 	}
 
 	// PlayerWalking's stair-look block would otherwise drag the aim pitch back towards level

@@ -6,6 +6,7 @@
 #include "VRHud.h"
 #include "VRMenu.h"
 #include "VRWheelRenderer.h"
+#include "VRAimIndicator.h"
 
 class RenderSubsystem;
 class VRPlayerInput;
@@ -22,7 +23,7 @@ class VRRenderer
 {
 public:
 	VRRenderer(VRSubsystem* vr, const VRPlayerInput* input, const VRHands* hands, const VRWheel* wheel)
-		: vr(vr), input(input), hands(hands), wheel(wheel), menu(vr, input), hud(vr, input), wheelRenderer(wheel) {}
+		: vr(vr), input(input), hands(hands), wheel(wheel), menu(vr, input), hud(vr, input), wheelRenderer(wheel), aimIndicator(input) {}
 
 	// Returns false (having drawn nothing) when no VR frame can be rendered right now; the caller then
 	// draws the normal desktop frame.
@@ -54,6 +55,7 @@ private:
 	VRMenu menu;
 	VRHud hud;
 	VRWheelRenderer wheelRenderer;
+	VRAimIndicator aimIndicator;
 
 	// Set while the scene and overlays of an eye are drawn
 	bool DrawingEye = false;

@@ -79,6 +79,11 @@ private:
 	LineEdit* TabletForearmOffset = nullptr;
 	LineEdit* TabletWristOffset = nullptr;
 
+	// Aim indicator
+	CheckboxLabel* Crosshair = nullptr;
+	LineEdit* CrosshairSize = nullptr;
+	CheckboxLabel* AimLaser = nullptr;
+
 	// Bindings, [hand][button]. Index into the fixed command list in the .cpp; 0 is "Unbound".
 	Dropdown* ButtonCommand[VRSubsystem::HandCount][VRSubsystem::ButtonCount] = {};
 
