@@ -1,8 +1,11 @@
 #pragma once
 
 #include <memory>
+#include "Math/vec.h"
 
 class VRSubsystem;
+class VRRenderer;
+class RenderSubsystem;
 
 // The single entry point core engine code uses for VR. Engine owns one for its whole lifetime; until
 // Init() succeeds (and whenever VR is disabled, built out or unreachable) every hook is a cheap no-op.
@@ -28,6 +31,11 @@ public:
 	void OnWindowOpened();
 	void Tick(float timeElapsed);
 
+	// Draws the game frame for the headset (and the 2D layer to the window). Returns false when VR is
+	// not active, in which case the caller draws the normal desktop frame.
+	bool DrawFrame(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog);
+
 private:
 	std::unique_ptr<VRSubsystem> subsystem;
+	std::unique_ptr<VRRenderer> renderer;
 };

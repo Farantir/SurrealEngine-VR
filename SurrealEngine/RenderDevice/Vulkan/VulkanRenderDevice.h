@@ -43,6 +43,9 @@ public:
 	void SetSceneNode(SceneNode* Frame) override;
 	void PrecacheTexture(TextureInfo& Info, uint32_t PolyFlags) override;
 
+	bool BeginEyeFrame(int eyeIndex) override;
+	void EndEyeFrame(int eyeIndex) override;
+
 	void SetHitLocation();
 
 	bool SupportsTextureFormat(TextureFormat Format) override;
@@ -142,7 +145,24 @@ private:
 
 	bool IsLocked = false;
 
-	VRSubsystem* VRSys = nullptr; // Participates in instance/device creation; see VulkanRenderDeviceVR.cpp
+	// VR (VulkanRenderDeviceVR.cpp). While an eye is current, its scene textures and framebuffers are
+	// swapped into Textures/Framebuffers, so all other code keeps addressing "the current scene".
+	VRSubsystem* VRSys = nullptr;
+	int CurrentEye = -1;
+	struct VREyeResources
+	{
+		std::unique_ptr<SceneTextures> Scene;
+		std::unique_ptr<VulkanFramebuffer> SceneFramebuffer;
+		std::unique_ptr<VulkanFramebuffer> PPImageFB[2];
+		struct
+		{
+			std::unique_ptr<VulkanFramebuffer> VTextureFB;
+			std::unique_ptr<VulkanFramebuffer> HTextureFB;
+		} BloomBlurLevels[NumBloomLevels];
+	} VREyes[2];
+	void SwapSceneResources(VREyeResources& resources);
+	int GetSceneWidth() const;
+	int GetSceneHeight() const;
 
 	void SetPipeline(PipelineState* pipeline);
 	ivec4 GetTextureIndexes(uint32_t PolyFlags, CachedTexture* tex, bool clamp = false);

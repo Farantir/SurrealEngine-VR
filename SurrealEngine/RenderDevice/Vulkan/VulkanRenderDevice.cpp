@@ -194,15 +194,16 @@ void VulkanRenderDevice::Lock(vec4 InFlashScale, vec4 InFlashFog, vec4 ScreenCle
 	ForceHitIndex = -1;
 
 	// If frame textures no longer match the window or user settings, recreate them along with the swap chain
-	if (!Textures->Scene || Textures->Scene->Width != Viewport->GetNativePixelWidth() || Textures->Scene->Height != Viewport->GetNativePixelHeight() ||Textures->Scene->Multisample != GetSettingsMultisample())
+	if (!Textures->Scene || Textures->Scene->Width != GetSceneWidth() || Textures->Scene->Height != GetSceneHeight() ||Textures->Scene->Multisample != GetSettingsMultisample())
 	{
 		Framebuffers->DestroySceneFramebuffer();
 		Textures->Scene.reset();
-		Textures->Scene.reset(new SceneTextures(this, Viewport->GetNativePixelWidth(), Viewport->GetNativePixelHeight(), GetSettingsMultisample()));
+		Textures->Scene.reset(new SceneTextures(this, GetSceneWidth(), GetSceneHeight(), GetSettingsMultisample()));
 		RenderPasses->CreateRenderPass();
 		RenderPasses->CreatePipelines();
 		Framebuffers->CreateSceneFramebuffer();
-		DescriptorSets->UpdateFrameDescriptors();
+		if (CurrentEye < 0) // Present and bloom only ever sample the desktop scene
+			DescriptorSets->UpdateFrameDescriptors();
 	}
 
 	auto cmdbuffer = Commands->GetDrawCommands();
@@ -279,7 +280,7 @@ void VulkanRenderDevice::Unlock(bool Blit)
 	Commands->GetDrawCommands()->endRenderPass();
 
 	BlitSceneToPostprocess();
-	if (Bloom)
+	if (Bloom && CurrentEye < 0) // VR eyes have no bloom descriptors
 	{
 		RunBloomPass();
 	}

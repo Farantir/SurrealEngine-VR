@@ -7,6 +7,9 @@
 option(ENABLE_OPENXR "Compile in OpenXR support for VR (still opt-in at runtime). Requires Python3 at build time." ON)
 
 set(SURREAL_VR_SOURCES
+	SurrealEngine/RenderDevice/Vulkan/VulkanRenderDeviceVR.cpp
+	SurrealEngine/VR/VRRenderer.cpp
+	SurrealEngine/VR/VRRenderer.h
 	SurrealEngine/VR/VRModule.cpp
 	SurrealEngine/VR/VRModule.h
 	SurrealEngine/VR/VRSettings.cpp
