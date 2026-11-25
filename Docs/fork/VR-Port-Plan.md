@@ -111,5 +111,19 @@ Each part ends with a report: commits, `git diff --stat origin/master..vr -- <co
   - `OpenWeaponWheel`/`OpenItemWheel` are accepted as button commands but do nothing until
     Part C.
   - The `OnPlayerPossessed`/`AfterCalcView` hooks were not needed yet.
-- [ ] Part C
+- [x] Part C (stack items 15-17). Verified on Monado (static poses) with temporary hooks: FOCUSED
+  throughout; the hand tick runs every frame; aim redirects ViewRotation and solves FireOffset, and
+  the view is restored after PlayerCalcView; the weapon-in-hand override runs and restores the actor;
+  fire haptics fire per shot in UT99; a forced-open weapon wheel (UT99) and item wheel (Unreal) list
+  entries and draw their meshes with bUnlit restored; the off-hand item draws. The charging fix was
+  checked A/B (the dispersion pistol's alt fire charges with it, fires at once without). Desktop
+  firing is unchanged on both games. Not verified: anything visual, the icon fallback, trigger and
+  mover contacts, wheel selection. Deviations:
+  - The input-ordering fix is the first commit of the part (it is generic).
+  - `Canvas.DrawActor` has a single hook, `engine->vr->DrawActor(...)`, which draws (or hides) the
+    held weapon itself. Mesh overrides share `VR/VRActorDraw.*`; the wheel draws from
+    `VR/VRWheelRenderer.*`.
+  - `VRHands` only knows triggers and movers; `HandTarget::Pickup`, `PickupHands` and the grab haptic
+    come with touch pickup in Part D. The aim ray (`AimRay`) also waits for the aim indicator.
+  - Fire haptics read `FlashCount`, which Unreal Gold's weapons never change, so they only pulse in UT.
 - [ ] Part D
