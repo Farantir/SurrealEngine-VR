@@ -10,6 +10,8 @@ set(SURREAL_VR_SOURCES
 	SurrealEngine/RenderDevice/Vulkan/VulkanRenderDeviceVR.cpp
 	SurrealEngine/VR/VRRenderer.cpp
 	SurrealEngine/VR/VRRenderer.h
+	SurrealEngine/VR/VRHud.cpp
+	SurrealEngine/VR/VRHud.h
 	SurrealEngine/VR/VRMenu.cpp
 	SurrealEngine/VR/VRMenu.h
 	SurrealEngine/VR/VRModule.cpp

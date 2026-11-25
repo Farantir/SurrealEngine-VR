@@ -52,6 +52,12 @@ private:
 
 	// Hands
 	Dropdown* MenuPointerHand = nullptr;
+	Dropdown* HudHand = nullptr;
+
+	// HUD tablet
+	LineEdit* TabletWidth = nullptr;
+	LineEdit* TabletForearmOffset = nullptr;
+	LineEdit* TabletWristOffset = nullptr;
 
 	// Bindings, [hand][button]. Index into the fixed command list in the .cpp; 0 is "Unbound".
 	Dropdown* ButtonCommand[VRSubsystem::HandCount][VRSubsystem::ButtonCount] = {};

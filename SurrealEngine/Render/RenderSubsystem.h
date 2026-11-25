@@ -94,7 +94,7 @@ private:
 	void BeginSceneFrame();
 
 	void ResetCanvas();
-	void ResetCanvas(int width, int height);
+	void ResetCanvas(int width, int height, int uiScaleBoost = 0);
 	void PreRender();
 	void RenderOverlays();
 	void PostRender();

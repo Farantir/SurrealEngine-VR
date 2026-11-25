@@ -47,8 +47,16 @@ struct VRSettings
 	// Move the pawn so it stays under the headset when the player physically walks.
 	bool RoomScaleMovement = true;
 
-	// Hands. MenuPointerHand aims the menu laser; its trigger clicks while the menu is open.
+	// Hands. MenuPointerHand aims the menu laser; its trigger clicks while the menu is open. HudHand
+	// carries the HUD tablet.
 	VRHand MenuPointerHand = VRHand::Right;
+	VRHand HudHand = VRHand::Left;
+
+	// HUD tablet, in centimetres. The height follows the canvas aspect; the forearm offset slides it back
+	// from the hand towards the elbow, the wrist offset lifts it off the back of the wrist.
+	int HudTabletWidthCm = 18;
+	int HudTabletForearmOffsetCm = 18;
+	int HudTabletWristOffsetCm = 4;
 
 	// What each controller button runs, [hand][button] in VRSubsystem::Button order. Any console command
 	// or ini alias works, like a key binding; empty is unbound. "OpenMenu", "RecalibrateHeight",
