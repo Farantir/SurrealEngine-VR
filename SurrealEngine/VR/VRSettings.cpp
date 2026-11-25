@@ -111,6 +111,14 @@ void VRSettings::Load(const JsonValue& vr)
 	LoadEnum(vr, "MenuPointerHand", MenuPointerHand, HandNames);
 	LoadEnum(vr, "HudHand", HudHand, HandNames);
 	LoadPositive(vr, "HandColliderRadius", HandColliderRadius);
+	LoadInt(vr, "WeaponScalePercent", WeaponScalePercent);
+	LoadInt(vr, "WeaponForwardOffsetCm", WeaponForwardOffsetCm);
+	LoadInt(vr, "WeaponRightOffsetCm", WeaponRightOffsetCm);
+	LoadInt(vr, "WeaponUpOffsetCm", WeaponUpOffsetCm);
+	LoadInt(vr, "WeaponPitchOffsetDegrees", WeaponPitchOffsetDegrees);
+	LoadInt(vr, "WeaponYawOffsetDegrees", WeaponYawOffsetDegrees);
+	LoadInt(vr, "WeaponRollOffsetDegrees", WeaponRollOffsetDegrees);
+
 	LoadPositive(vr, "HudTabletWidthCm", HudTabletWidthCm);
 	LoadInt(vr, "HudTabletForearmOffsetCm", HudTabletForearmOffsetCm);
 	LoadInt(vr, "HudTabletWristOffsetCm", HudTabletWristOffsetCm);
@@ -150,6 +158,14 @@ JsonValue VRSettings::Save() const
 	vr["MenuPointerHand"] = SaveEnum(MenuPointerHand, HandNames);
 	vr["HudHand"] = SaveEnum(HudHand, HandNames);
 	vr["HandColliderRadius"] = JsonValue::number(HandColliderRadius);
+	vr["WeaponScalePercent"] = JsonValue::number(WeaponScalePercent);
+	vr["WeaponForwardOffsetCm"] = JsonValue::number(WeaponForwardOffsetCm);
+	vr["WeaponRightOffsetCm"] = JsonValue::number(WeaponRightOffsetCm);
+	vr["WeaponUpOffsetCm"] = JsonValue::number(WeaponUpOffsetCm);
+	vr["WeaponPitchOffsetDegrees"] = JsonValue::number(WeaponPitchOffsetDegrees);
+	vr["WeaponYawOffsetDegrees"] = JsonValue::number(WeaponYawOffsetDegrees);
+	vr["WeaponRollOffsetDegrees"] = JsonValue::number(WeaponRollOffsetDegrees);
+
 	vr["HudTabletWidthCm"] = JsonValue::number(HudTabletWidthCm);
 	vr["HudTabletForearmOffsetCm"] = JsonValue::number(HudTabletForearmOffsetCm);
 	vr["HudTabletWristOffsetCm"] = JsonValue::number(HudTabletWristOffsetCm);

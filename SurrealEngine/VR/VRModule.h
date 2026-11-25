@@ -8,6 +8,7 @@ class VRRenderer;
 class VRPlayerInput;
 class VRHands;
 class RenderSubsystem;
+class UActor;
 
 // The single entry point core engine code uses for VR. Engine owns one for its whole lifetime; until
 // Init() succeeds (and whenever VR is disabled, built out or unreachable) every hook is a cheap no-op.
@@ -40,6 +41,9 @@ public:
 	// Draws the game frame for the headset (and the 2D layer to the window). Returns false when VR is
 	// not active, in which case the caller draws the normal desktop frame.
 	bool DrawFrame(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog);
+
+	// Called by Canvas.DrawActor; returns true when VR drew (or hid) the actor itself.
+	bool DrawActor(RenderSubsystem* render, UActor* actor, bool wireframe);
 
 private:
 	std::unique_ptr<VRSubsystem> subsystem;

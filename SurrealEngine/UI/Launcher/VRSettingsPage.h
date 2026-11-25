@@ -56,6 +56,15 @@ private:
 	Dropdown* HudHand = nullptr;
 	LineEdit* HandColliderRadius = nullptr;
 
+	// Weapon placement, and the same for the active item (Scale, Forward, Right, Up, Pitch, Yaw, Roll)
+	struct PlacementRows
+	{
+		LineEdit* Scale = nullptr;
+		LineEdit* Offset[6] = {};
+	};
+	PlacementRows AddPlacementRows(VBoxLayout* layout, const std::string& heading);
+	PlacementRows WeaponPlacement;
+
 	// HUD tablet
 	LineEdit* TabletWidth = nullptr;
 	LineEdit* TabletForearmOffset = nullptr;

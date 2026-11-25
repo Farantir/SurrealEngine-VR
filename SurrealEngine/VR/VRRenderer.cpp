@@ -3,6 +3,11 @@
 #include "VRSubsystem.h"
 #include "VRPlayerInput.h"
 #include "VRHands.h"
+#include "VRActorDraw.h"
+#include "LauncherSettings.h"
+#include "Packages/Engine/UViewport.h"
+#include "Packages/Engine/Actors/Pawn/UPlayerPawn.h"
+#include "Packages/Engine/Actors/Inventory/UWeapon.h"
 #include "Engine.h"
 #include "Render/RenderSubsystem.h"
 #include "Render/VisibleFrame.h"
@@ -138,9 +143,11 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 			{
 				device->Lock(flashScale, flashFog, vec4(0.0f), nullptr, nullptr);
 				render->ResetCanvas(width, height);
+				DrawingEye = true;
 				render->DrawScene(EyeViewSetup(eyes[i], input->RemoveRoomScaleOffset(eyes[i].Position), width, height));
 				DrawHandMarkers(render);
 				render->RenderOverlays();
+				DrawingEye = false;
 				if (drawHud)
 					DrawHudEye(render, eyes[i]);
 				if (engine->LaunchInfo.IsDeusEx())
@@ -191,6 +198,38 @@ void VRRenderer::DrawHudEye(RenderSubsystem* render, const VRSubsystem::EyeView&
 	// Same camera as the scene just drawn, so the tablet stays fixed to the hand it is placed from
 	SetupEyeNode(HudNode, eye, engine->CameraLocation, engine->CameraRotation);
 	render->Device->DrawTexturedQuad3D(&HudNode, hud.Corners, QuadUVs, PF_Highlighted);
+}
+
+bool VRRenderer::DrawActor(RenderSubsystem* render, UActor* actor, bool wireframe)
+{
+	if (!DrawingEye || !engine->viewport)
+		return false;
+	UPlayerPawn* pawn = UObject::TryCast<UPlayerPawn>(engine->viewport->Actor());
+	if (!pawn || pawn->Weapon() != actor)
+		return false;
+
+	const VRHands::HandPose& hand = hands->GetHand(VRPlayerInput::WeaponHandIndex());
+	if (!hand.Valid)
+		return false;
+
+	// On the aim pose, not the grip: the grip runs along the handle, off the pointing direction by its rake
+	const VRSettings& settings = LauncherSettings::Get().VR;
+	VRHands::Placement placement;
+	placement.ForwardCm = settings.WeaponForwardOffsetCm;
+	placement.RightCm = settings.WeaponRightOffsetCm;
+	placement.UpCm = settings.WeaponUpOffsetCm;
+	placement.PitchDegrees = settings.WeaponPitchOffsetDegrees;
+	placement.YawDegrees = settings.WeaponYawOffsetDegrees;
+	placement.RollDegrees = settings.WeaponRollOffsetDegrees;
+
+	// First-person meshes are modelled tiny for being parked centimetres from the camera
+	VRActorOverride draw;
+	VRHands::PlaceOnHand(hand, placement, draw.Location, draw.Rotation);
+	draw.Scale = settings.WeaponScalePercent * 0.01f;
+	DrawActorOverridden(&render->MainFrame, actor, draw, wireframe);
+
+	render->Device->SetSceneNode(&render->Canvas.Frame);
+	return true;
 }
 
 void VRRenderer::DrawHandMarkers(RenderSubsystem* render)
