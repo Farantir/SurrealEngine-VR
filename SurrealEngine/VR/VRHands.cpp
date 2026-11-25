@@ -1,10 +1,12 @@
 #include "Precomp.h"
 #include "VRHands.h"
 #include "VRPlayerInput.h"
+#include "VRWheel.h"
 #include "Engine.h"
 #include "LauncherSettings.h"
 #include "Packages/Engine/UViewport.h"
 #include "Packages/Engine/Actors/Pawn/UPlayerPawn.h"
+#include "Packages/Engine/Actors/Inventory/UInventory.h"
 #include "Packages/Engine/Actors/Info/ULevelInfo.h"
 #include "Packages/Engine/Resources/Level/ULevel.h"
 #include "VM/ScriptCall.h"
@@ -17,6 +19,23 @@ namespace
 	bool Contains(const Array<UActor*>& actors, UActor* actor)
 	{
 		return std::find(actors.begin(), actors.end(), actor) != actors.end();
+	}
+
+	// A cheap fingerprint of the pawn's inventory chain, capped so a cyclic chain cannot hang the frame
+	struct InventorySnapshot
+	{
+		UInventory* Head = nullptr;
+		int Count = 0;
+		bool operator!=(const InventorySnapshot& other) const { return Head != other.Head || Count != other.Count; }
+	};
+
+	InventorySnapshot SnapshotInventory(UPlayerPawn* pawn)
+	{
+		InventorySnapshot snapshot;
+		snapshot.Head = pawn->Inventory();
+		for (UInventory* inv = snapshot.Head; inv && snapshot.Count < 256; inv = inv->Inventory())
+			snapshot.Count++;
+		return snapshot;
 	}
 }
 
@@ -60,7 +79,25 @@ HandTarget VRHands::Classify(UActor* actor)
 	// The base class of Trigger and its variants
 	if (actor->IsA("Triggers"))
 		return HandTarget::Trigger;
+	// Lying in the world rather than carried by someone. A hidden respawning pickup sleeps in a state that
+	// ignores Touch, so it needs no filter here.
+	if (actor->IsA("Inventory") && actor->Owner() == nullptr)
+		return HandTarget::Pickup;
 	return HandTarget::None;
+}
+
+bool VRHands::PickupHandEnabled(int hand, const VRWheel& wheel)
+{
+	// Reaching across the wheel to an entry must not also grab whatever the hand rests in
+	if (wheel.IsOpen() && wheel.GetHand() == hand)
+		return false;
+
+	switch (LauncherSettings::Get().VR.PickupHands)
+	{
+	case VRPickupHands::Off: return false;
+	case VRPickupHands::OffHand: return hand != VRPlayerInput::WeaponHandIndex();
+	default: return true;
+	}
 }
 
 bool VRHands::IsBodyTouching(UPlayerPawn* pawn, UActor* actor)
@@ -73,7 +110,7 @@ bool VRHands::IsBodyTouching(UPlayerPawn* pawn, UActor* actor)
 	return false;
 }
 
-void VRHands::Tick(const VRPlayerInput& input)
+void VRHands::Tick(const VRPlayerInput& input, const VRWheel& wheel)
 {
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
 		Hands[hand] = HandPose();
@@ -97,7 +134,7 @@ void VRHands::Tick(const VRPlayerInput& input)
 		if (pawn->bDeleteMe() || !pawn->XLevel())
 			break;
 
-		UpdateContacts(hand, pawn);
+		UpdateContacts(hand, pawn, PickupHandEnabled(hand, wheel));
 		BumpMovers(hand, pawn);
 
 		HasPreviousPosition[hand] = Hands[hand].Valid;
@@ -143,7 +180,7 @@ void VRHands::UpdatePoses(const VRPlayerInput& input)
 	}
 }
 
-void VRHands::UpdateContacts(int hand, UPlayerPawn* pawn)
+void VRHands::UpdateContacts(int hand, UPlayerPawn* pawn, bool pickupsEnabled)
 {
 	Array<Contact>& contacts = Contacts[hand];
 
@@ -166,8 +203,9 @@ void VRHands::UpdateContacts(int hand, UPlayerPawn* pawn)
 			if (actor == pawn || actor->bDeleteMe() || !actor->bCollideActors())
 				continue;
 			HandTarget kind = Classify(actor);
-			if (kind != HandTarget::None)
-				overlapping.push_back({ actor, kind });
+			if (kind == HandTarget::None || (kind == HandTarget::Pickup && !pickupsEnabled))
+				continue;
+			overlapping.push_back({ actor, kind });
 		}
 	}
 
@@ -209,8 +247,39 @@ void VRHands::UpdateContacts(int hand, UPlayerPawn* pawn)
 		UActor* actor = contacts[i].Actor.get();
 		if (actor->bDeleteMe())
 			continue;
-		CallEvent(actor, EventName::Touch, { ExpressionValue::ObjectValue(pawn) });
+		if (contacts[i].Kind == HandTarget::Pickup)
+			TouchPickup(hand, pawn, actor);
+		else
+			CallEvent(actor, EventName::Touch, { ExpressionValue::ObjectValue(pawn) });
 	}
+}
+
+void VRHands::TouchPickup(int hand, UPlayerPawn* pawn, UActor* actor)
+{
+	// The hand can reach through a thin wall the body cannot. Pickup.ValidTouch does no trace of its own,
+	// so the wall is checked here, from the pawn that gets credited with the touch.
+	CollisionHitList hits = pawn->XLevel()->Collision.Trace(pawn->Location(), actor->Location(), 0.0f, 0.0f, false, true, false);
+	for (const auto& hit : hits)
+	{
+		if (hit.Actor == nullptr)
+			return;
+	}
+
+	// The event returns nothing, so a grab is read off what it changed: the pawn's inventory, or the
+	// pickup consuming itself, going to sleep or hiding. The contact is kept either way, so a refused item
+	// is not touched again every frame the hand rests in it.
+	InventorySnapshot before = SnapshotInventory(pawn);
+	bool wasCollidable = actor->bCollideActors();
+	bool wasHidden = actor->bHidden();
+
+	CallEvent(actor, EventName::Touch, { ExpressionValue::ObjectValue(pawn) });
+
+	if (pawn->bDeleteMe())
+		return;
+	bool grabbed = SnapshotInventory(pawn) != before || actor->bDeleteMe()
+		|| actor->bCollideActors() != wasCollidable || actor->bHidden() != wasHidden;
+	if (grabbed)
+		vr->Haptic(hand, 0.7f);
 }
 
 void VRHands::BumpMovers(int hand, UPlayerPawn* pawn)

@@ -55,6 +55,7 @@ private:
 	Dropdown* MenuPointerHand = nullptr;
 	Dropdown* HudHand = nullptr;
 	LineEdit* HandColliderRadius = nullptr;
+	Dropdown* PickupHands = nullptr;
 
 	// Weapon placement, and the same for the active item (Scale, Forward, Right, Up, Pitch, Yaw, Roll)
 	struct PlacementRows

@@ -77,7 +77,8 @@ VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 	WeaponHand = AddDropdownRow(layout, "Weapon hand (aims and fires):", { "Left", "Right" });
 	MenuPointerHand = AddDropdownRow(layout, "Menu pointer hand (its trigger clicks):", { "Left", "Right" });
 	HudHand = AddDropdownRow(layout, "HUD tablet wrist:", { "Left", "Right" });
-	HandColliderRadius = AddNumberRow(layout, "Hand reach for triggers and buttons (Unreal units):");
+	HandColliderRadius = AddNumberRow(layout, "Hand reach for triggers, buttons and pickups (Unreal units):");
+	PickupHands = AddDropdownRow(layout, "Hands that pick up items by touch:", { "Off", "Off hand only", "Both hands" });
 
 	WeaponPlacement = AddPlacementRows(layout, "Weapon placement on the hand:");
 	ItemPlacement = AddPlacementRows(layout, "Active item placement on the other hand:");
@@ -210,6 +211,7 @@ void VRSettingsPage::Load(const VRSettings& settings)
 	MenuPointerHand->SetSelectedItem((int)settings.MenuPointerHand);
 	HudHand->SetSelectedItem((int)settings.HudHand);
 	HandColliderRadius->SetTextInt(settings.HandColliderRadius);
+	PickupHands->SetSelectedItem((int)settings.PickupHands);
 	WeaponPlacement.Scale->SetTextInt(settings.WeaponScalePercent);
 	WeaponPlacement.Offset[0]->SetTextInt(settings.WeaponForwardOffsetCm);
 	WeaponPlacement.Offset[1]->SetTextInt(settings.WeaponRightOffsetCm);
@@ -271,6 +273,7 @@ void VRSettingsPage::Save()
 	vr.HudHand = (VRHand)std::max(HudHand->GetSelectedItem(), 0);
 	if (HandColliderRadius->GetTextInt() > 0)
 		vr.HandColliderRadius = std::clamp(HandColliderRadius->GetTextInt(), 1, 100);
+	vr.PickupHands = (VRPickupHands)std::clamp(PickupHands->GetSelectedItem(), 0, 2);
 	if (WeaponPlacement.Scale->GetTextInt() > 0)
 		vr.WeaponScalePercent = std::clamp(WeaponPlacement.Scale->GetTextInt(), 1, 5000);
 	vr.WeaponForwardOffsetCm = std::clamp(WeaponPlacement.Offset[0]->GetTextInt(), -100, 100);

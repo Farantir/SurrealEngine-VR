@@ -8,14 +8,16 @@
 
 class UActor;
 class UPlayerPawn;
+class UInventory;
 class VRPlayerInput;
+class VRWheel;
 
 // What a hand is allowed to do to an actor it overlaps.
-enum class HandTarget { None, Trigger };
+enum class HandTarget { None, Trigger, Pickup };
 
-// Gives the motion controllers a presence in the world: a ball collider on each hand that sends Triggers
-// and Movers the same Touch/UnTouch/Bump events the player's body would, so proximity triggers fire when
-// reached into and bump-buttons work by pushing them by hand.
+// Gives the motion controllers a presence in the world: a ball collider on each hand that sends Triggers,
+// Movers and pickups the same Touch/UnTouch/Bump events the player's body would, so proximity triggers fire
+// when reached into, bump-buttons work by pushing them by hand and items are collected by touching them.
 //
 // The events go out with the player pawn as the toucher. Trigger.IsRelevant and Mover's BumpButton states
 // only accept a Pawn with bIsPlayer, so a hand actor of its own would be rejected by nearly every trigger
@@ -57,7 +59,7 @@ public:
 	explicit VRHands(VRSubsystem* vr) : vr(vr) {}
 
 	// Runs after PlayerCalcView, so the hands are placed against the camera the frame is drawn from.
-	void Tick(const VRPlayerInput& input);
+	void Tick(const VRPlayerInput& input, const VRWheel& wheel);
 
 	// Forgets every contact without dispatching anything (map change, possession).
 	void Reset();
@@ -73,8 +75,10 @@ private:
 	};
 
 	void UpdatePoses(const VRPlayerInput& input);
-	// Overlaps the hand against triggers where it is now, pairing Touch with UnTouch.
-	void UpdateContacts(int hand, UPlayerPawn* pawn);
+	// Overlaps the hand against triggers and pickups where it is now, pairing Touch with UnTouch.
+	void UpdateContacts(int hand, UPlayerPawn* pawn, bool pickupsEnabled);
+	// Touches a pickup as the pawn, unless a wall stands between them; buzzes the hand if it was taken.
+	void TouchPickup(int hand, UPlayerPawn* pawn, UActor* actor);
 	// Movers are brushes, which the overlap test refuses, so they are swept along the hand's travel.
 	void BumpMovers(int hand, UPlayerPawn* pawn);
 
@@ -83,6 +87,8 @@ private:
 	static HandTarget Classify(UActor* actor);
 	// The body owns a touch it already has; the hand keeping out stops triggers firing twice.
 	static bool IsBodyTouching(UPlayerPawn* pawn, UActor* actor);
+	// Whether this hand may collect pickups: the PickupHands setting, and not while it holds a wheel open.
+	static bool PickupHandEnabled(int hand, const VRWheel& wheel);
 
 	VRSubsystem* vr = nullptr;
 	HandPose Hands[VRSubsystem::HandCount];
