@@ -1,11 +1,13 @@
 #include "Precomp.h"
 #include "VRPlayerInput.h"
+#include "VRHands.h"
 #include "Engine.h"
 #include "GameWindow.h"
 #include "LauncherSettings.h"
 #include "Packages/Engine/UConsole.h"
 #include "Packages/Engine/UViewport.h"
 #include "Packages/Engine/Actors/Pawn/UPlayerPawn.h"
+#include "Packages/Engine/Actors/Inventory/UWeapon.h"
 #include "Packages/Extension/Windows/TabGroup/URootWindow.h"
 #include "Math/coords.h"
 #include <cmath>
@@ -81,6 +83,11 @@ void VRPlayerInput::ApplyKeybindings()
 	engine->keybindings[Engine::keynames[CrouchSyntheticKey]] = "";
 }
 
+int VRPlayerInput::WeaponHandIndex()
+{
+	return VRSettings::HandIndex(LauncherSettings::Get().VR.WeaponHand);
+}
+
 int VRPlayerInput::MovementHand() const
 {
 	return VRSettings::HandIndex(LauncherSettings::Get().VR.MovementHand);
@@ -88,11 +95,18 @@ int VRPlayerInput::MovementHand() const
 
 void VRPlayerInput::Tick(float timeElapsed)
 {
+	// Cleared first, so the view is only ever restored on a frame UpdateAim redirected aim
+	AimAnchorValid = false;
+
 	UpdateHeightCalibration();
 
-	// Turning goes before the buttons so a shot fired from the button path already sees this frame's turn
+	// Turning and aim go before the buttons: a trigger press fires synchronously from the button path, and
+	// that shot must already leave along the hand. Turning first so the aim anchor includes this frame's turn.
 	if (LocalPlayer() && !IsMenuOpen())
+	{
 		UpdateTurning(timeElapsed);
+		UpdateAim();
+	}
 
 	// Through the key binding path, so the console and menus get first refusal like with a keyboard
 	UpdateButtons();
@@ -255,6 +269,81 @@ void VRPlayerInput::UpdateTurning(float timeElapsed)
 		UPlayerPawn* player = LocalPlayer();
 		player->ViewRotation().Yaw = (player->ViewRotation().Yaw + deltaYaw) & 0xffff;
 	}
+}
+
+void VRPlayerInput::UpdateAim()
+{
+	// Nothing to aim without a weapon; ViewRotation then keeps the body yaw and nothing is restored
+	UPlayerPawn* player = LocalPlayer();
+	UWeapon* weapon = player->Weapon();
+	if (!weapon)
+		return;
+
+	// Shots go exactly where the hand points: script AdjustAim does no target snapping at MyAutoAim >= 1
+	player->MyAutoAim() = 1.0f;
+
+	const VRSubsystem::ControllerState& controller = vr->GetController(WeaponHandIndex());
+	if (!controller.PoseValid)
+		return;
+
+	// The controller is relative to the play space, which follows the body yaw; the headset adds pitch on
+	// top in the renderer, so the anchor is yaw only.
+	AimAnchor = Rotator(0, player->ViewRotation().Yaw & 0xffff, 0);
+	AimAnchorValid = true;
+
+	Coords anchorCoords = Coords::Rotation(AimAnchor);
+	const vec3 f = controller.Forward;
+	vec3 worldForward = anchorCoords.XAxis * f.x + anchorCoords.YAxis * f.y + anchorCoords.ZAxis * f.z;
+
+	// AdjustAim reads vector(ViewRotation). Roll means nothing to a fire direction.
+	Rotator aim = Rotator::FromVector(worldForward);
+	aim.Roll = 0;
+	player->ViewRotation() = aim;
+
+	// Script spawns shots at Owner.Location + CalcDrawOffset() + FireOffset (in ViewRotation axes), i.e. at
+	// the pawn's eye. Solve FireOffset so they start at the hand instead. FireOffset is only written by
+	// setHand on bring-up, so a per-frame write survives to the shot.
+	const VRHands::HandPose& hand = hands->GetHand(WeaponHandIndex());
+	if (hand.Valid)
+	{
+		Coords aimCoords = Coords::Rotation(aim);
+
+		// Inventory.CalcDrawOffset, client branch: (0.01 * PlayerViewOffset) >> ViewRotation + EyeHeight * up + weapon bob
+		vec3 pvo = weapon->PlayerViewOffset() * 0.01f;
+		vec3 drawOffset = aimCoords.XAxis * pvo.x + aimCoords.YAxis * pvo.y + aimCoords.ZAxis * pvo.z;
+		drawOffset.z += player->EyeHeight();
+		float bobDamping = weapon->BobDamping();
+		vec3 walkBob = player->WalkBob();
+		vec3 weaponBob = walkBob * bobDamping;
+		weaponBob.z = (0.45f + 0.55f * bobDamping) * walkBob.z;
+		drawOffset += weaponBob;
+
+		vec3 fireOffsetWorld = hand.Position - player->Location() - drawOffset;
+		weapon->FireOffset() = vec3(
+			dot(fireOffsetWorld, aimCoords.XAxis),
+			dot(fireOffsetWorld, aimCoords.YAxis),
+			dot(fireOffsetWorld, aimCoords.ZAxis));
+	}
+
+	// PlayerWalking's stair-look block would otherwise drag the aim pitch back towards level
+	player->bLook() = 1;
+}
+
+void VRPlayerInput::OverrideViewAfterCalcView()
+{
+	if (!AimAnchorValid)
+		return;
+	AimAnchorValid = false;
+
+	UPlayerPawn* player = LocalPlayer();
+	if (!player)
+		return;
+
+	// The camera so the world does not swing with the gun, ViewRotation so the next turn advances the body
+	// yaw, and Rotation because ground movement is oriented by it.
+	engine->CameraRotation = AimAnchor;
+	player->ViewRotation() = AimAnchor;
+	player->Rotation() = AimAnchor;
 }
 
 void VRPlayerInput::ReleaseStickAction()
