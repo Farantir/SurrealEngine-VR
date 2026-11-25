@@ -55,10 +55,11 @@ World axes are **X forward, Y right, Z up**. 1 Unreal unit = 1.905 cm (`MetersTo
 
 ### VR (`VR/`)
 
-Head tracking + stereo rendering via OpenXR, plus hand aiming, a wrist HUD tablet, a weapon/item wheel and touch pickup. **Read [`Docs/VR.md`](Docs/VR.md) before touching any of it** (while the port is in progress: `git show vr-legacy:Docs/VR.md`) — it covers the architecture, the aim/view split, every launcher setting and the known limitations. Two invariants worth repeating here:
+Head tracking + stereo rendering via OpenXR, plus hand aiming, a wrist HUD tablet, a weapon/item wheel, touch pickup and an aim indicator. **Read [`Docs/VR.md`](Docs/VR.md) before touching any of it** — it covers the `VRModule` façade and its parts, the hooks in core files, the aim/view split, every launcher setting, testing with `fork-tools/se-test.sh` and the known limitations. Invariants worth repeating here:
 
 - `VRSubsystem` is an abstract base whose virtuals all default to inert/no-op behavior, so callers only branch on `IsActive()`, never on whether VR was compiled in.
 - `VRSubsystem::Create(enabled, renderScalePercent)` returns a `NullVRSubsystem` when disabled, when built without `USE_OPENXR`, or when no OpenXR runtime is reachable — **VR failing to initialize must never stop the desktop game from starting.**
+- Core files include only `VR/VRModule.h` and call `engine->vr` hooks; all VR logic stays in `VR/` and the other VR-only files.
 
 ## This fork
 
