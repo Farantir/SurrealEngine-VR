@@ -668,6 +668,9 @@ void VulkanRenderDevice::Draw3DLine(SceneNode* Frame, vec4 Color, uint32_t LineF
 		SetPipeline(RenderPasses->GetLinePipeline(occlude));
 		ivec4 textureBinds = GetTextureIndexes(PF_Highlighted, nullptr);
 		vec4 color = ApplyInverseGamma(vec4(Color.x, Color.y, Color.z, 1.0f));
+		// The line pipeline blends ONE / ONE_MINUS_SRC_ALPHA, so premultiply. Alpha is coverage, not gamma'd.
+		if (LineFlags & LINE_Transparent)
+			color = vec4(color.r * Color.w, color.g * Color.w, color.b * Color.w, Color.w);
 
 		auto alloc = ReserveVertices(2, 2);
 		if (alloc.vptr)

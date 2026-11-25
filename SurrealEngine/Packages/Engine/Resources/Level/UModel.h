@@ -187,7 +187,8 @@ inline uint32_t ApplyPrecedenceRules(uint32_t PolyFlags)
 enum LineFlags
 {
 	LINE_None = 0,
-	LINE_DepthCued = 1
+	LINE_DepthCued = 1,
+	LINE_Transparent = 2 // use the colour's alpha as opacity; lines are opaque otherwise
 };
 
 class UModel : public UPrimitive
