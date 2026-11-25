@@ -74,6 +74,7 @@ VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 	SmoothTurnSpeed = AddNumberRow(layout, "Smooth turn speed (degrees per second):");
 
 	AddHeading(layout, "Hands:");
+	WeaponHand = AddDropdownRow(layout, "Weapon hand (aims and fires):", { "Left", "Right" });
 	MenuPointerHand = AddDropdownRow(layout, "Menu pointer hand (its trigger clicks):", { "Left", "Right" });
 	HudHand = AddDropdownRow(layout, "HUD tablet wrist:", { "Left", "Right" });
 	HandColliderRadius = AddNumberRow(layout, "Hand reach for triggers and buttons (Unreal units):");
@@ -184,6 +185,7 @@ void VRSettingsPage::Load(const VRSettings& settings)
 	SnapTurnDegrees->SetTextInt(settings.SnapTurnDegrees);
 	SmoothTurnSpeed->SetTextInt(settings.SmoothTurnDegreesPerSecond);
 
+	WeaponHand->SetSelectedItem((int)settings.WeaponHand);
 	MenuPointerHand->SetSelectedItem((int)settings.MenuPointerHand);
 	HudHand->SetSelectedItem((int)settings.HudHand);
 	HandColliderRadius->SetTextInt(settings.HandColliderRadius);
@@ -221,6 +223,7 @@ void VRSettingsPage::Save()
 	if (SmoothTurnSpeed->GetTextInt() > 0)
 		vr.SmoothTurnDegreesPerSecond = std::clamp(SmoothTurnSpeed->GetTextInt(), 1, 720);
 
+	vr.WeaponHand = (VRHand)std::max(WeaponHand->GetSelectedItem(), 0);
 	vr.MenuPointerHand = (VRHand)std::max(MenuPointerHand->GetSelectedItem(), 0);
 	vr.HudHand = (VRHand)std::max(HudHand->GetSelectedItem(), 0);
 	if (HandColliderRadius->GetTextInt() > 0)

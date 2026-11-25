@@ -51,6 +51,7 @@ private:
 	LineEdit* SmoothTurnSpeed = nullptr;
 
 	// Hands
+	Dropdown* WeaponHand = nullptr;
 	Dropdown* MenuPointerHand = nullptr;
 	Dropdown* HudHand = nullptr;
 	LineEdit* HandColliderRadius = nullptr;

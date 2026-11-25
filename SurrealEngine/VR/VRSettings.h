@@ -47,8 +47,9 @@ struct VRSettings
 	// Move the pawn so it stays under the headset when the player physically walks.
 	bool RoomScaleMovement = true;
 
-	// Hands. MenuPointerHand aims the menu laser; its trigger clicks while the menu is open. HudHand
-	// carries the HUD tablet.
+	// Hands. WeaponHand holds and aims the weapon and opens the weapon wheel. MenuPointerHand aims the menu
+	// laser; its trigger clicks while the menu is open. HudHand carries the HUD tablet.
+	VRHand WeaponHand = VRHand::Right;
 	VRHand MenuPointerHand = VRHand::Right;
 	VRHand HudHand = VRHand::Left;
 	// Radius of each hand's collider for triggers and movers, in Unreal units. Roughly a fist.

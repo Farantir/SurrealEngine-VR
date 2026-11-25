@@ -29,7 +29,7 @@ void VRModule::Init()
 
 	subsystem = VRSubsystem::Create(true, settings.VR.RenderScale);
 	hands = std::make_unique<VRHands>(subsystem.get());
-	input = std::make_unique<VRPlayerInput>(subsystem.get());
+	input = std::make_unique<VRPlayerInput>(subsystem.get(), hands.get());
 	renderer = std::make_unique<VRRenderer>(subsystem.get(), input.get(), hands.get());
 }
 
@@ -67,6 +67,7 @@ void VRModule::AfterCalcView()
 {
 	if (!IsActive())
 		return;
+	input->OverrideViewAfterCalcView();
 	hands->Tick(*input);
 }
 

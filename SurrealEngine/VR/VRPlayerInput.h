@@ -1,7 +1,10 @@
 #pragma once
 
 #include "Math/vec.h"
+#include "Math/rotator.h"
 #include "VRSubsystem.h"
+
+class VRHands;
 
 // Drives the player from the headset and motion controllers: thumbstick movement and turning,
 // jump/crouch on the turn stick, controller buttons, and walking the pawn so it stays under the headset.
@@ -9,16 +12,26 @@
 // Ticked at the end of Engine::UpdateInput, before the level ticks, so everything written here is seen by
 // the same frame's PlayerInput/PlayerTick. Movement goes through the aBaseY/aStrafe axes the keyboard
 // drives and turning through ViewRotation like the mouse, so the game's scripts stay in charge.
+//
+// Aim is split from the view. The view already follows the headset, so ViewRotation is free to carry the
+// weapon hand's aim through the tick (UpdateAim, so script AdjustAim fires down the hand's ray), and
+// OverrideViewAfterCalcView puts the camera, ViewRotation and body Rotation back on the body yaw anchor
+// once PlayerCalcView has run. The anchor yaw rides in ViewRotation.Yaw between frames.
 class VRPlayerInput
 {
 public:
-	explicit VRPlayerInput(VRSubsystem* vr) : vr(vr) {}
+	VRPlayerInput(VRSubsystem* vr, const VRHands* hands) : vr(vr), hands(hands) {}
 
 	// Overwrites the Joy1..Joy16 bindings with VR's own (VRSettings::ButtonCommands). Call once after the
 	// session is active; the stock ini Joy bindings are gamepad-shaped and wrong for hands.
 	void ApplyKeybindings();
 
 	void Tick(float timeElapsed);
+
+	// Restores the view and body to the anchor yaw after PlayerCalcView, if UpdateAim redirected aim.
+	void OverrideViewAfterCalcView();
+
+	static int WeaponHandIndex();
 
 	// Strips what room-scale walking has already applied by moving the pawn (horizontal) and the
 	// calibrated standing height (vertical) from a play-space position, leaving only the offset relative
@@ -40,6 +53,7 @@ private:
 	void UpdateButtons();
 	void UpdateMovement(bool allowStick);
 	void UpdateTurning(float timeElapsed);
+	void UpdateAim();
 	void UpdateJumpCrouch();
 	void ReleaseStickAction();
 	void UpdateRoomScale();
@@ -49,6 +63,11 @@ private:
 	int TurnHand() const { return 1 - MovementHand(); }
 
 	VRSubsystem* vr = nullptr;
+	const VRHands* hands = nullptr;
+
+	// The body yaw captured by UpdateAim this frame, for OverrideViewAfterCalcView to restore
+	Rotator AimAnchor = Rotator(0, 0, 0);
+	bool AimAnchorValid = false;
 
 	vec2 AppliedHeadXY = vec2(0.0f);
 	bool HasHeadReference = false;
