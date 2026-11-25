@@ -73,6 +73,9 @@ VRSettingsPage::VRSettingsPage(Widget* parent) : Widget(parent)
 	SnapTurnDegrees = AddNumberRow(layout, "Snap turn angle (degrees):");
 	SmoothTurnSpeed = AddNumberRow(layout, "Smooth turn speed (degrees per second):");
 
+	AddHeading(layout, "Hands:");
+	MenuPointerHand = AddDropdownRow(layout, "Menu pointer hand (its trigger clicks):", { "Left", "Right" });
+
 	AddHeading(layout, "Controller buttons (left hand, right hand):");
 	for (int button = 0; button < VRSubsystem::ButtonCount; button++)
 	{
@@ -174,6 +177,8 @@ void VRSettingsPage::Load(const VRSettings& settings)
 	SnapTurnDegrees->SetTextInt(settings.SnapTurnDegrees);
 	SmoothTurnSpeed->SetTextInt(settings.SmoothTurnDegreesPerSecond);
 
+	MenuPointerHand->SetSelectedItem((int)settings.MenuPointerHand);
+
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
 	{
 		for (int button = 0; button < VRSubsystem::ButtonCount; button++)
@@ -203,6 +208,8 @@ void VRSettingsPage::Save()
 		vr.SnapTurnDegrees = std::clamp(SnapTurnDegrees->GetTextInt(), 1, 180);
 	if (SmoothTurnSpeed->GetTextInt() > 0)
 		vr.SmoothTurnDegreesPerSecond = std::clamp(SmoothTurnSpeed->GetTextInt(), 1, 720);
+
+	vr.MenuPointerHand = (VRHand)std::max(MenuPointerHand->GetSelectedItem(), 0);
 
 	// A command the list does not offer (hand-edited Settings.json) shows and saves as unbound
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)

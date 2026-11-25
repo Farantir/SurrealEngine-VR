@@ -6,6 +6,7 @@
 #include "Packages/Engine/UConsole.h"
 #include "Packages/Engine/UViewport.h"
 #include "Packages/Engine/Actors/Pawn/UPlayerPawn.h"
+#include "Packages/Extension/Windows/TabGroup/URootWindow.h"
 #include "Math/coords.h"
 #include <cmath>
 
@@ -116,6 +117,8 @@ void VRPlayerInput::Tick(float timeElapsed)
 void VRPlayerInput::UpdateButtons()
 {
 	const auto& settings = LauncherSettings::Get().VR;
+	const int pointerHand = VRSettings::HandIndex(settings.MenuPointerHand);
+	bool menuOpen = IsMenuOpen();
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
 	{
 		const VRSubsystem::ControllerState& controller = vr->GetController(hand);
@@ -126,6 +129,29 @@ void VRPlayerInput::UpdateButtons()
 				continue;
 			ButtonWasDown[hand][button] = isDown;
 			EInputType type = isDown ? IST_Press : IST_Release;
+
+			// While the menu is up, the pointer hand's trigger is the left mouse button (VRMenu moves the cursor)
+			if (hand == pointerHand && button == VRSubsystem::Button_Trigger)
+			{
+				if (isDown)
+					PointerTriggerIsMenuClick = menuOpen;
+				if (PointerTriggerIsMenuClick)
+				{
+					// Native root window menus (Deus Ex) take the click through their window events
+					if (engine->dxRootWindow)
+					{
+						if (isDown)
+							engine->dxRootWindow->OnWindowMouseDown(Point(0.0, 0.0), IK_LeftMouse);
+						else
+							engine->dxRootWindow->OnWindowMouseUp(Point(0.0, 0.0), IK_LeftMouse);
+					}
+					else
+					{
+						engine->InputEvent(IK_LeftMouse, type);
+					}
+					continue;
+				}
+			}
 
 			const std::string& command = settings.ButtonCommands[hand][button];
 			if (command == "OpenMenu")

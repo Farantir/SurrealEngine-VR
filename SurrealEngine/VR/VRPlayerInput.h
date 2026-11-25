@@ -56,6 +56,9 @@ private:
 	bool HasHeadZReference = false;
 
 	bool ButtonWasDown[VRSubsystem::HandCount][VRSubsystem::ButtonCount] = {};
+	// Whether the pointer trigger's press went to the menu as a click, so its release goes the same way
+	// even if the click closed the menu.
+	bool PointerTriggerIsMenuClick = false;
 	// Snap turn and jump fire once per flick, not every frame the stick is held over.
 	bool SnapTurnArmed = true;
 	bool JumpArmed = true;

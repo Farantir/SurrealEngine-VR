@@ -1,24 +1,41 @@
 #pragma once
 
 #include "Math/vec.h"
+#include "RenderDevice/RenderDevice.h"
+#include "VRSubsystem.h"
+#include "VRMenu.h"
 
 class RenderSubsystem;
-class VRSubsystem;
 class VRPlayerInput;
 
 // Draws one game frame for a head-mounted display: the 3D scene once per eye, from the tracked head
-// pose, into the render device's eye targets, then the 2D layer (HUD, console, menus) to the desktop
-// window. Lives entirely outside RenderSubsystem, which it reaches as a friend.
+// pose, into the render device's eye targets. While the menu is open, the 2D layer goes to the UI canvas
+// and is shown on a world-space plane instead (VRMenu), and the desktop window mirrors that canvas.
+// Lives entirely outside RenderSubsystem, which it reaches as a friend.
 class VRRenderer
 {
 public:
-	VRRenderer(VRSubsystem* vr, const VRPlayerInput* input) : vr(vr), input(input) {}
+	VRRenderer(VRSubsystem* vr, const VRPlayerInput* input) : vr(vr), input(input), menu(vr, input) {}
 
 	// Returns false (having drawn nothing) when no VR frame can be rendered right now; the caller then
 	// draws the normal desktop frame.
 	bool DrawFrame(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog);
 
 private:
+	// Runs the 2D layer (PreRender/PostRender) once into the UI canvas. Opaque clears to black; otherwise
+	// the canvas is transparent wherever nothing is drawn.
+	bool DrawUICanvas(RenderSubsystem* render, bool opaque);
+	void DrawMenuEye(RenderSubsystem* render, const VRSubsystem::EyeView& eye);
+	void DrawDesktopMirror(RenderSubsystem* render, const vec4& flashScale, const vec4& flashFog);
+
+	// A scene node for drawing into an eye from the given camera
+	void SetupEyeNode(SceneNode& node, const VRSubsystem::EyeView& eye, const vec3& cameraLocation, const Rotator& cameraRotation) const;
+
 	VRSubsystem* vr = nullptr;
 	const VRPlayerInput* input = nullptr;
+	VRMenu menu;
+
+	// The device keeps the scene node pointer until Unlock, so these outlive the draw call
+	SceneNode MenuNode;
+	SceneNode MirrorNode;
 };

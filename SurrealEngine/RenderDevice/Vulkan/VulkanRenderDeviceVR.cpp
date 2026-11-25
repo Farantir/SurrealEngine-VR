@@ -1,5 +1,7 @@
 #include "Precomp.h"
 #include "VulkanRenderDevice.h"
+#include "CachedTexture.h"
+#include "Packages/Engine/Resources/Level/UModel.h"
 #include "VR/VRSubsystem.h"
 #include <surrealgpu/vulkanbuilders.h>
 #include <surrealwidgets/core/widget.h>
@@ -9,15 +11,20 @@
 // Each eye owns a full set of scene textures and framebuffers sized to the runtime's recommended eye
 // resolution. BeginEyeFrame swaps an eye's set into Textures/Framebuffers so Lock/draw/Unlock render
 // into it unchanged; EndEyeFrame copies the post-processed image into the runtime's swapchain and swaps
-// the desktop set back.
+// the desktop set back. The UI canvas works the same way: a third set, rendered to offscreen and then
+// sampled by DrawTexturedQuad3D while an eye is drawn.
 
 int VulkanRenderDevice::GetSceneWidth() const
 {
+	if (CurrentEye == UICanvasTarget)
+		return UICanvasWidth;
 	return CurrentEye >= 0 ? VRSys->GetRecommendedEyeWidth() : Viewport->GetNativePixelWidth();
 }
 
 int VulkanRenderDevice::GetSceneHeight() const
 {
+	if (CurrentEye == UICanvasTarget)
+		return UICanvasHeight;
 	return CurrentEye >= 0 ? VRSys->GetRecommendedEyeHeight() : Viewport->GetNativePixelHeight();
 }
 
@@ -84,4 +91,63 @@ void VulkanRenderDevice::EndEyeFrame(int eyeIndex)
 
 	SwapSceneResources(VREyes[eyeIndex]);
 	CurrentEye = -1;
+}
+
+bool VulkanRenderDevice::BeginUICanvasFrame(int width, int height)
+{
+	if (!VRSys || !VRSys->IsActive() || CurrentEye >= 0 || width <= 0 || height <= 0)
+		return false;
+
+	// Lock is about to recreate the canvas, which destroys the view DrawTexturedQuad3D has bound
+	if (UICanvas.Scene && (UICanvas.Scene->Width != width || UICanvas.Scene->Height != height || UICanvas.Scene->Multisample != GetSettingsMultisample()))
+	{
+		DescriptorSets->ClearCache();
+		Textures->ClearAllBindlessIndexes();
+	}
+
+	UICanvasWidth = width;
+	UICanvasHeight = height;
+	SwapSceneResources(UICanvas);
+	CurrentEye = UICanvasTarget;
+	return true;
+}
+
+void VulkanRenderDevice::EndUICanvasFrame()
+{
+	if (CurrentEye != UICanvasTarget)
+		return;
+
+	// Unlock already left the post-processed canvas in PPImage[0], ready for sampling
+	SwapSceneResources(UICanvas);
+	CurrentEye = -1;
+}
+
+void VulkanRenderDevice::DrawTexturedQuad3D(SceneNode* Frame, const vec3 Corners[4], const vec2 UVs[4], uint32_t InPolyFlags)
+{
+	if (!UICanvas.Scene || CurrentEye == UICanvasTarget)
+		return;
+
+	SetSceneNode(Frame);
+
+	uint32_t PolyFlags = ApplyPrecedenceRules(InPolyFlags);
+	SetPipeline(RenderPasses->GetPipeline(PolyFlags, false));
+	ivec4 textureBinds(DescriptorSets->GetViewArrayIndex(UICanvas.Scene->PPImageView[0].get(), Samplers->PPLinearClamp.get()), 0, 0, 0);
+
+	auto alloc = ReserveVertices(4, 6);
+	if (alloc.vptr)
+	{
+		for (int i = 0; i < 4; i++)
+			alloc.vptr[i] = { 0, Corners[i], UVs[i], vec2(0.0f), vec2(0.0f), vec2(0.0f), vec4(1.0f), textureBinds };
+
+		uint32_t vpos = alloc.vpos;
+		uint32_t* iptr = alloc.iptr;
+		iptr[0] = vpos;
+		iptr[1] = vpos + 1;
+		iptr[2] = vpos + 2;
+		iptr[3] = vpos;
+		iptr[4] = vpos + 2;
+		iptr[5] = vpos + 3;
+
+		UseVertices(4, 6);
+	}
 }

@@ -107,6 +107,8 @@ void VRSettings::Load(const JsonValue& vr)
 	}
 	LoadBool(vr, "RoomScaleMovement", RoomScaleMovement);
 
+	LoadEnum(vr, "MenuPointerHand", MenuPointerHand, HandNames);
+
 	// An empty string is a deliberately unbound button, so any present key is taken verbatim.
 	if (Has(vr, "ButtonCommands"))
 	{
@@ -137,6 +139,8 @@ JsonValue VRSettings::Save() const
 	vr["SmoothTurnDegreesPerSecond"] = JsonValue::number(SmoothTurnDegreesPerSecond);
 	vr["StickDeadzone"] = JsonValue::number(StickDeadzone);
 	vr["RoomScaleMovement"] = JsonValue::boolean(RoomScaleMovement);
+
+	vr["MenuPointerHand"] = SaveEnum(MenuPointerHand, HandNames);
 
 	JsonValue buttons = JsonValue::object();
 	for (int hand = 0; hand < VRSubsystem::HandCount; hand++)
