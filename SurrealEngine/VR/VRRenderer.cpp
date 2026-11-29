@@ -163,6 +163,7 @@ bool VRRenderer::DrawFrame(RenderSubsystem* render, const vec4& flashScale, cons
 
 			device->EndEyeFrame(i);
 		}
+		device->EndStereoFrame();
 	}
 	vr->EndFrame();
 

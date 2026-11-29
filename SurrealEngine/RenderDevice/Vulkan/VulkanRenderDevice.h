@@ -45,6 +45,7 @@ public:
 
 	bool BeginEyeFrame(int eyeIndex) override;
 	void EndEyeFrame(int eyeIndex) override;
+	void EndStereoFrame() override;
 	bool BeginUICanvasFrame(int width, int height) override;
 	void EndUICanvasFrame() override;
 	void DrawTexturedQuad3D(SceneNode* Frame, const vec3 Corners[4], const vec2 UVs[4], uint32_t PolyFlags) override;
@@ -165,6 +166,7 @@ private:
 			std::unique_ptr<VulkanFramebuffer> HTextureFB;
 		} BloomBlurLevels[NumBloomLevels];
 	} VREyes[2], UICanvas;
+	bool EyeImageAcquired[2] = {};
 	int UICanvasWidth = 0;
 	int UICanvasHeight = 0;
 	void SwapSceneResources(VREyeResources& resources);
