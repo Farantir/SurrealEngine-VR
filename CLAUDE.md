@@ -70,8 +70,8 @@ This is a fork that carries VR on top of upstream (`origin`, not pushable). Remo
 - **Only VR code goes on `vr`.** Non-VR fixes go on their own branch off `origin/master` for upstream.
 - Keep VR in new files (`VR/`, `VRSettingsPage`, `VulkanRenderDeviceVR.cpp`); core files get thin hooks
   through the single `VRModule` façade only, so rebases conflict on as few lines as possible.
-- Fork-only notes (bugtrackers, plans, audits) live in `Docs/fork/`. The port plan is
-  `Docs/fork/VR-Port-Plan.md`. The pre-port state is the tag `vr-legacy`.
+- Fork-only notes (bugtrackers, plans, audits) live in `Docs/fork/`. The pre-port state is the tag
+  `vr-legacy`.
 
 ## Bundled libraries (separate CMake subprojects)
 
