@@ -1,0 +1,88 @@
+name: VR Release
+
+# Pushing a tag vr-* builds Windows and Linux packages and attaches them to that tag's release.
+# Run it by hand with an existing tag to (re)build its packages.
+on:
+  push:
+    tags: ['vr-*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and attach packages to
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - name: windows
+          os: windows-2022
+        - name: linux
+          os: ubuntu-22.04
+          extra_options: -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12
+          deps: sudo apt-get update && sudo apt-get install -y libsdl2-dev libx11-dev libopenal-dev
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ env.TAG }}
+
+    - name: Install Dependencies
+      if: matrix.deps
+      run: ${{ matrix.deps }}
+
+    - name: Configure
+      shell: bash
+      run: cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DPK3_QUIET_ZIPDIR=ON -DENABLE_OPENXR=ON ${{ matrix.extra_options }} .
+
+    - name: Build
+      shell: bash
+      run: cmake --build build --config RelWithDebInfo --parallel 4
+
+    - name: Package
+      shell: bash
+      run: |
+        name=SurrealEngine-VR-$TAG-${{ matrix.name }}
+        mkdir -p build/$name
+        cd build
+        if [[ "${{ runner.os }}" == 'Windows' ]]; then
+          cp RelWithDebInfo/{SurrealEngine.exe,SurrealEditor.exe,SurrealDebugger.exe,SurrealEngine.pk3,SurrealVideo.dll,OpenAL32.dll} $name
+          cp RelWithDebInfo/SurrealEngine-stripped.pdb $name/SurrealEngine.pdb
+          7z a ../$name.zip $name
+        else
+          cp SurrealEngine SurrealEditor SurrealDebugger SurrealEngine.pk3 libSurrealVideo.so $name
+          strip $name/SurrealEngine $name/SurrealEditor $name/SurrealDebugger $name/libSurrealVideo.so
+          tar czf ../$name.tar.gz $name
+        fi
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.name }}
+        path: SurrealEngine-VR-*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        path: packages
+        merge-multiple: true
+
+    - name: Attach to release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Surreal Engine VR ${TAG#vr-}" --generate-notes
+        gh release upload "$TAG" packages/* -R "$GITHUB_REPOSITORY" --clobber

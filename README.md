@@ -9,6 +9,8 @@ Surreal Engine is a project that aims to reimplement Unreal Engine 1; currently 
 This is a fork of Surreal Engine that adds VR through OpenXR. The branch `vr` is upstream `master` plus a
 small stack of VR commits, rebased onto upstream regularly.
 
+* Windows and Linux builds are on the [Releases](https://github.com/Farantir/SurrealEngine-VR/releases) page.
+  Unpack anywhere and run `SurrealEngine`.
 * VR is compiled in by default; the CMake option `ENABLE_OPENXR` (needs Python3 at build time) turns it off.
 * VR needs the Vulkan render device. Turn it on in the launcher's **VR** tab.
 * See [VR.md](Docs/VR.md) for controls, settings, the code layout and known limitations.
