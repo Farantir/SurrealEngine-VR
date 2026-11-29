@@ -196,7 +196,10 @@ void VRRenderer::DrawMenuEye(RenderSubsystem* render, const VRSubsystem::EyeView
 
 	// Not depth tested, so the thin beam reads on top of the plane it ends on
 	if (menu.LaserValid)
-		render->Device->Draw3DLine(&MenuNode, vec4(0.2f, 0.8f, 1.0f, 1.0f), 0, menu.LaserStart, menu.LaserEnd);
+	{
+		render->Device->SetSceneNode(&MenuNode);
+		render->Device->Draw3DLine(vec4(0.2f, 0.8f, 1.0f, 1.0f), 0, menu.LaserStart, menu.LaserEnd);
+	}
 }
 
 void VRRenderer::DrawHudEye(RenderSubsystem* render, const VRSubsystem::EyeView& eye)
@@ -315,8 +318,8 @@ void VRRenderer::DrawHandMarkers(RenderSubsystem* render)
 		vec3 tip = apex + pose.Forward * armLength;
 		vec3 left = apex - pose.Forward * (armLength * 0.5f) - pose.Right * armSpread;
 		vec3 right = apex - pose.Forward * (armLength * 0.5f) + pose.Right * armSpread;
-		render->Device->Draw3DLine(&render->MainFrame.Frame, color, LINE_DepthCued, tip, left);
-		render->Device->Draw3DLine(&render->MainFrame.Frame, color, LINE_DepthCued, tip, right);
+		render->Device->Draw3DLine(color, LINE_DepthCued, tip, left);
+		render->Device->Draw3DLine(color, LINE_DepthCued, tip, right);
 	}
 }
 

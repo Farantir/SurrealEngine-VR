@@ -123,7 +123,7 @@ void VRWheelRenderer::DrawItemIcon(RenderSubsystem* render, UInventory* item, co
 	}
 
 	render->Device->SetSceneNode(&render->MainFrame.Frame);
-	render->Device->DrawGouraudPolygon(&render->MainFrame.Frame, texinfo, vertices, 4, renderflags);
+	render->Device->DrawGouraudPolygon(texinfo, vertices, 4, renderflags);
 	render->Stats.Actors++;
 }
 
@@ -133,7 +133,7 @@ void VRWheelRenderer::DrawCenterMarker(RenderSubsystem* render)
 	const vec4 color(0.9f, 0.9f, 0.9f, 1.0f);
 	const float size = 1.0f * CmToUU;
 	const vec3& center = wheel->GetCenter();
-	SceneNode* node = &render->MainFrame.Frame;
-	render->Device->Draw3DLine(node, color, LINE_DepthCued, center - wheel->GetPlaneRight() * size, center + wheel->GetPlaneRight() * size);
-	render->Device->Draw3DLine(node, color, LINE_DepthCued, center - wheel->GetPlaneUp() * size, center + wheel->GetPlaneUp() * size);
+	render->Device->SetSceneNode(&render->MainFrame.Frame);
+	render->Device->Draw3DLine(color, LINE_DepthCued, center - wheel->GetPlaneRight() * size, center + wheel->GetPlaneRight() * size);
+	render->Device->Draw3DLine(color, LINE_DepthCued, center - wheel->GetPlaneUp() * size, center + wheel->GetPlaneUp() * size);
 }

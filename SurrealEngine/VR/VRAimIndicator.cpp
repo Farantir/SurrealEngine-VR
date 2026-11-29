@@ -46,7 +46,8 @@ void VRAimIndicator::DrawLaser(RenderSubsystem* render)
 	const VRPlayerInput::AimRay& ray = input->GetAimRay();
 	vec3 start = ray.Origin + ray.Direction * (LaserStartOffsetCm * CmToUU);
 	vec3 end = ray.Origin + ray.Direction * ray.Length;
-	render->Device->Draw3DLine(&render->MainFrame.Frame, LaserColor, LINE_DepthCued | LINE_Transparent, start, end);
+	render->Device->SetSceneNode(&render->MainFrame.Frame);
+	render->Device->Draw3DLine(LaserColor, LINE_DepthCued | LINE_Transparent, start, end);
 }
 
 void VRAimIndicator::DrawCrosshair(RenderSubsystem* render)
@@ -66,7 +67,8 @@ void VRAimIndicator::DrawCrosshair(RenderSubsystem* render)
 	// into the geometry it marks.
 	vec3 right = frame.HeadLocalToWorld(frame.HeadCoords.YAxis);
 	vec3 up = frame.HeadLocalToWorld(frame.HeadCoords.ZAxis);
-	auto line = [&](const vec3& from, const vec3& to) { render->Device->Draw3DLine(&frame.Frame, CrosshairColor, LINE_None, from, to); };
+	render->Device->SetSceneNode(&frame.Frame);
+	auto line = [&](const vec3& from, const vec3& to) { render->Device->Draw3DLine(CrosshairColor, LINE_None, from, to); };
 
 	vec3 previous = center + right * radius;
 	for (int i = 1; i <= CrosshairSegments; i++)
