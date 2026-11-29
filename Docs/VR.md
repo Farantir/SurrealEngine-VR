@@ -47,7 +47,7 @@ the UI canvas target, the textured 3D quad) and `UI/Launcher/VRSettingsPage.{h,c
 | `CMakeLists.txt` | `include(SurrealEngine/VR/VR.cmake)`, VR sources, `surreal_vr_configure(SurrealCommon)` |
 | `Engine.h/.cpp` | `vr` member; `vr->Init()` before `OpenWindow`, `vr->OnWindowOpened()` after it; `vr->Tick(dt)` at the end of `UpdateInput`; `vr->AfterCalcView()` after `PlayerCalcView`; `vr->OnPlayerPossessed()` after login and after possessing a saved player; `vr->Shutdown()` in `CloseWindow` |
 | `GameWindow.h/.cpp`, `RenderDevice::Create` | pass `VRSubsystem*` through to the Vulkan device |
-| `RenderDevice.h` | default no-op virtuals `BeginEyeFrame`/`EndEyeFrame`, `BeginUICanvasFrame`/`EndUICanvasFrame`, `DrawTexturedQuad3D` |
+| `RenderDevice.h` | default no-op virtuals `BeginEyeFrame`/`EndEyeFrame`/`EndStereoFrame`, `BeginUICanvasFrame`/`EndUICanvasFrame`, `DrawTexturedQuad3D` |
 | `VulkanRenderDevice.h/.cpp` | VR members; instance/device extensions, device choice and `InitSession` in the constructor; eye-aware scene size, bloom and descriptor updates |
 | `RenderSubsystem.h/.cpp` | `friend class VRRenderer`; `if (engine->vr->DrawFrame(...)) return;` in `DrawGame` |
 | `RenderCanvas.cpp` | `if (engine->vr->DrawActor(...)) return;` in `DrawActor` |
@@ -219,3 +219,7 @@ when done.
 - The HUD tablet is always on the forearm; it cannot be hidden.
 - Fire haptics only work in UT (Unreal Gold's weapons do not change `FlashCount`).
 - Only the Vulkan render device supports VR.
+- **SteamVR on Linux runs at 2/3 rate** (60 fps on a 90 Hz Index, with reprojection filling the gap),
+  even though a frame takes about 5 ms CPU. Other apps show the same dropped-frame ratio in
+  `vrcompositor.txt`, so the cap comes from SteamVR, not the engine. Measure only with the headset worn:
+  off-head, SteamVR reports `shouldRender=false` and throttles further.
