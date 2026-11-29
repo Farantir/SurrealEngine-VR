@@ -46,6 +46,8 @@ if(ENABLE_OPENXR)
 
 	# Only the loader library: none of the SDK's tests, samples or API layers.
 	set(BUILD_LOADER ON CACHE BOOL "" FORCE)
+	# Static, so packaged binaries need no loader library next to them
+	set(DYNAMIC_LOADER OFF CACHE BOOL "" FORCE)
 	set(BUILD_ALL_EXTENSIONS OFF CACHE BOOL "" FORCE)
 	set(BUILD_API_LAYERS OFF CACHE BOOL "" FORCE)
 	set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
