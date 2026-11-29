@@ -29,7 +29,7 @@ jobs:
           os: windows-2022
         - name: linux
           os: ubuntu-22.04
-          extra_options: -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12
+          extra_options: -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12 -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN'
           deps: sudo apt-get update && sudo apt-get install -y libsdl2-dev libx11-dev libopenal-dev
 
     steps:
