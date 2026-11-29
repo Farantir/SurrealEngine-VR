@@ -196,6 +196,10 @@ void VulkanRenderDevice::Lock(vec4 InFlashScale, vec4 InFlashFog, vec4 ScreenCle
 	// If frame textures no longer match the window or user settings, recreate them along with the swap chain
 	if (!Textures->Scene || Textures->Scene->Width != GetSceneWidth() || Textures->Scene->Height != GetSceneHeight() ||Textures->Scene->Multisample != GetSettingsMultisample())
 	{
+		// Recorded VR targets may still use the pipelines about to be rebuilt
+		if (CurrentEye >= 0)
+			SubmitAndWait(false, 0, 0, false);
+
 		Framebuffers->DestroySceneFramebuffer();
 		Textures->Scene.reset();
 		Textures->Scene.reset(new SceneTextures(this, GetSceneWidth(), GetSceneHeight(), GetSettingsMultisample()));
@@ -288,11 +292,13 @@ void VulkanRenderDevice::Unlock(bool Blit)
 	int windowWidth = Viewport->GetNativePixelWidth();
 	int windowHeight = Viewport->GetNativePixelHeight();
 
-	SubmitAndWait(Blit ? true : false, windowWidth, windowHeight, Viewport->IsFullscreen());
+	// VR targets are submitted together by EndStereoFrame
+	if (CurrentEye < 0)
+		SubmitAndWait(Blit ? true : false, windowWidth, windowHeight, Viewport->IsFullscreen());
 
 	Batch.Pipeline = nullptr;
 
-	if (Samplers->LODBias != LODBias)
+	if (CurrentEye < 0 && Samplers->LODBias != LODBias)
 	{
 		DescriptorSets->ClearCache();
 		Textures->ClearAllBindlessIndexes();

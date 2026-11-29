@@ -13,6 +13,9 @@
 // into it unchanged; EndEyeFrame copies the post-processed image into the runtime's swapchain and swaps
 // the desktop set back. The UI canvas works the same way: a third set, rendered to offscreen and then
 // sampled by DrawTexturedQuad3D while an eye is drawn.
+//
+// Nothing is submitted per target: the canvas and both eyes go to the GPU in one submit in
+// EndStereoFrame, so the CPU records the next eye instead of waiting for the GPU after each one.
 
 int VulkanRenderDevice::GetSceneWidth() const
 {
@@ -82,15 +85,27 @@ void VulkanRenderDevice::EndEyeFrame(int eyeIndex)
 			.AddImage(targetImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT)
 			.AddImage(Textures->Scene->PPImage[0].get(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT)
 			.Execute(cmdbuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-
-		// The copy must be complete before the image is released to the compositor
-		SubmitAndWait(false, 0, 0, false);
 	}
-	if (targetImage)
-		VRSys->ReleaseSwapchainImage(eyeIndex);
+	EyeImageAcquired[eyeIndex] = targetImage != nullptr;
 
 	SwapSceneResources(VREyes[eyeIndex]);
 	CurrentEye = -1;
+}
+
+void VulkanRenderDevice::EndStereoFrame()
+{
+	if (CurrentEye >= 0)
+		return;
+
+	// One submit and wait for the canvas and both eyes. OpenXR only needs the copies submitted, not
+	// finished, before an image is released.
+	SubmitAndWait(false, 0, 0, false);
+	for (int eye = 0; eye < 2; eye++)
+	{
+		if (EyeImageAcquired[eye])
+			VRSys->ReleaseSwapchainImage(eye);
+		EyeImageAcquired[eye] = false;
+	}
 }
 
 bool VulkanRenderDevice::BeginUICanvasFrame(int width, int height)

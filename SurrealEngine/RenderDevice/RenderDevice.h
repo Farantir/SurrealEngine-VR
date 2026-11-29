@@ -126,10 +126,13 @@ public:
 	virtual bool SupportsTextureFormat(TextureFormat Format) = 0;
 	virtual void UpdateTextureRect(TextureInfo& Info, int U, int V, int UL, int VL) = 0;
 
-	// VR: redirect drawing (Lock..Unlock) into one eye's render target until EndEyeFrame, which hands
-	// the image to the VR runtime. BeginEyeFrame returns false on devices or sessions without VR.
+	// VR: redirect drawing (Lock..Unlock) into one eye's render target until EndEyeFrame, which copies
+	// it to the VR runtime's image. BeginEyeFrame returns false on devices or sessions without VR.
+	// The canvas and eyes are submitted to the GPU together by EndStereoFrame, which hands the images
+	// over; call it once after the last eye.
 	virtual bool BeginEyeFrame(int eyeIndex) { return false; }
 	virtual void EndEyeFrame(int eyeIndex) {}
+	virtual void EndStereoFrame() {}
 	// VR: redirect drawing (Lock..Unlock) into an offscreen UI canvas of the given size, which
 	// DrawTexturedQuad3D then draws as a quad in the 3D scene. Returns false without VR.
 	virtual bool BeginUICanvasFrame(int width, int height) { return false; }
